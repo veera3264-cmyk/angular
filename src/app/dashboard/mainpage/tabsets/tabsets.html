@@ -11,11 +11,24 @@
     <h4 class="toolbar-title">{{ title }}</h4>
     @if (selectedPurchaseCount() > 0) {
       <div class="selection-actions">
-        <button type="button" class="toolbar-action assign-action">Assign</button>
-        <button type="button" class="toolbar-action rescan-action">Rescan</button>
+        <button
+          type="button"
+          class="toolbar-action assign-action"
+          (click)="onAssignmentClick()">
+          Assign
+        </button>
+        <button
+          type="button"
+          class="toolbar-action rescan-action"
+          (click)="onRescanClick()">
+          Rescan
+        </button>
       </div>
     }
   </div>
+  @if (assignmentMessage()) {
+    <p class="assignment-message" role="status">{{ assignmentMessage() }}</p>
+  }
 
   <div class="toolbar-control duplicate-control">
     <input
@@ -65,3 +78,65 @@
     <button class="btn btn-success" (click)="onAddPurchase()">Add Purchase</button>
   </div>
 </div>
+
+@if (actionModal(); as modal) {
+  <div class="action-modal-backdrop">
+    <section
+      class="action-modal"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="modal + '-dialog-title'">
+      <button
+        type="button"
+        class="modal-close"
+        aria-label="Close dialog"
+        (click)="closeActionModal()">
+        ×
+      </button>
+
+      @if (modal === 'assign') {
+        <h2 id="assign-dialog-title">Assign selected purchases</h2>
+        <p>Choose the user who should receive the selected purchases.</p>
+
+        @if (isLoadingAssignableUsers()) {
+          <p role="status">Loading users…</p>
+        } @else if (assignableUsers().length > 0) {
+          <label for="assignmentUser">Assign selected to</label>
+          <select
+            id="assignmentUser"
+            aria-label="Assign selected purchases to user"
+            [ngModel]="selectedAssignmentUserId()"
+            (ngModelChange)="selectedAssignmentUserId.set($event)">
+            <option [ngValue]="null">Select user</option>
+            @for (user of assignableUsers(); track user.id) {
+              <option [ngValue]="user.id">{{ user.username }} ({{ user.email }})</option>
+            }
+          </select>
+        }
+
+        @if (assignmentError()) {
+          <p role="alert">{{ assignmentError() }}</p>
+        } @else if (!isLoadingAssignableUsers() && assignableUsers().length === 0) {
+          <p>No users are available to assign.</p>
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="modal-cancel" (click)="closeActionModal()">Cancel</button>
+          <button
+            type="button"
+            class="modal-confirm"
+            [disabled]="selectedAssignmentUserId() === null || isAssigningPurchases()"
+            (click)="onAssignSelected()">
+            {{ isAssigningPurchases() ? 'Assigning…' : 'Confirm assignment' }}
+          </button>
+        </div>
+      } @else {
+        <h2 id="rescan-dialog-title">Rescan selected purchases</h2>
+        <p>The rescan action is not connected yet.</p>
+        <div class="modal-actions">
+          <button type="button" class="modal-cancel" (click)="closeActionModal()">Close</button>
+        </div>
+      }
+    </section>
+  </div>
+}

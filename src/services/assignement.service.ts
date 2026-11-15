@@ -5,6 +5,12 @@ export interface AssignedPurchase {
   id: number;
 }
 
+export interface AssignmentUser {
+  id: number;
+  username: string;
+  email: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -15,16 +21,46 @@ export class AssignmentService {
   // Use your actual Spring Boot base URL
   private readonly apiUrl = 'http://localhost:8080/auth/assignments';
 
+ 
+
   triggerAssignment(): Observable<AssignedPurchase[]> {
     return this.http.post<AssignedPurchase[]>(
       `${this.apiUrl}/auto-assign`,
-      {}
+      {},
+      {
+        withCredentials: true
+      }
     );
   }
 
   getMyAssignments(): Observable<AssignedPurchase[]> {
     return this.http.get<AssignedPurchase[]>(
-      `${this.apiUrl}/my-purchases`
+      `${this.apiUrl}/my-purchases`,
+      {
+        withCredentials: true
+      }
+    );
+  }
+
+  getAssignableUsers(): Observable<AssignmentUser[]> {
+    return this.http.get<AssignmentUser[]>(
+      `${this.apiUrl}/users`,
+      {
+        withCredentials: true
+      }
+    );
+  }
+
+  assignPurchases(
+    purchaseIds: number[],
+    targetUserId: number
+  ): Observable<AssignedPurchase[]> {
+    return this.http.post<AssignedPurchase[]>(
+      `${this.apiUrl}/assign`,
+      { purchaseIds, targetUserId },
+      {
+        withCredentials: true
+      }
     );
   }
 }

@@ -8,7 +8,8 @@ import {
   effect,
   input,
   output,
-  signal
+  signal,
+  untracked
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
@@ -32,10 +33,12 @@ import { PurchaseStatus } from '../../../models/purchaseStatus.model';
 })
 export class Table implements AfterViewInit {
   readonly resetToken = input(0);
+  readonly selectionResetToken = input(0);
   readonly status = input<PurchaseStatus>('all');
   readonly purchases = input<Purchase[]>([]);
   readonly allPurchases = input<Purchase[]>([]);
   readonly filtersChanged = output<TableFilters>();
+  readonly selectedPurchaseIdsChanged = output<number[]>();
   readonly selectedPurchaseCountChanged = output<number>();
 
   readonly selectedPurchaseIds = signal<Set<number>>(new Set());
@@ -53,12 +56,8 @@ export class Table implements AfterViewInit {
 
     return selectedCount > 0 && selectedCount < visiblePurchases.length;
   });
-  readonly displayedColumns = computed(() => this.hasSelectionColumn()
-    ? ['select', ...this.purchaseColumns]
-    : this.purchaseColumns);
-  readonly filterColumns = computed(() => this.hasSelectionColumn()
-    ? ['filterSelect', ...this.purchaseFilterColumns]
-    : this.purchaseFilterColumns);
+  readonly displayedColumns = computed(() => ['select', ...this.purchaseColumns]);
+  readonly filterColumns = computed(() => ['filterSelect', ...this.purchaseFilterColumns]);
 
   readonly groups = computed(() => this.uniqueValues(
     this.allPurchases().map(purchase => purchase.organization)
@@ -85,6 +84,9 @@ export class Table implements AfterViewInit {
     'Invoice',
     'Comments',
     'CreatedOn',
+    'Order',
+    'UpdatedOn',
+    'PossibleDuplicates',
     'Aging',
     'Action'
   ];
@@ -101,6 +103,9 @@ export class Table implements AfterViewInit {
     'filterInvoice',
     'filterComments',
     'filterCreatedOn',
+    'filterOrder',
+    'filterUpdatedOn',
+    'filterPossibleDuplicates',
     'filterAging',
     'filterAction'
   ];
@@ -119,14 +124,16 @@ export class Table implements AfterViewInit {
     });
 
     effect(() => {
-      const status = this.status();
       const visibleIds = new Set(this.purchases().map(purchase => purchase.id));
       const selectedIds = this.selectedPurchaseIds();
-      const nextSelectedIds = status === 'all' || status === 'pending'
-        ? new Set<number>()
-        : new Set([...selectedIds].filter(id => visibleIds.has(id)));
+      const nextSelectedIds = new Set([...selectedIds].filter(id => visibleIds.has(id)));
 
       this.updateSelectedPurchaseIds(nextSelectedIds);
+    });
+
+    effect(() => {
+      this.selectionResetToken();
+      untracked(() => this.updateSelectedPurchaseIds(new Set()));
     });
 
     effect(() => {
@@ -141,7 +148,7 @@ export class Table implements AfterViewInit {
       this.selectedVendor.set('');
       this.selectedInvoices.set(null);
       this.selectedAging.set(null);
-      this.updateSelectedPurchaseIds(new Set());
+      untracked(() => this.updateSelectedPurchaseIds(new Set()));
     });
   }
 
@@ -178,10 +185,6 @@ export class Table implements AfterViewInit {
         : null;
     this.selectedAging.set(filter);
     this.emitFilters();
-  }
-
-  hasSelectionColumn(): boolean {
-    return this.status() !== 'all' && this.status() !== 'pending';
   }
 
   isPurchaseSelected(id: number): boolean {
@@ -227,6 +230,7 @@ export class Table implements AfterViewInit {
     }
 
     this.selectedPurchaseIds.set(selectedIds);
+    this.selectedPurchaseIdsChanged.emit([...selectedIds]);
     this.selectedPurchaseCountChanged.emit(selectedIds.size);
   }
 

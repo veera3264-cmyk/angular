@@ -14,8 +14,15 @@
   <app-tabsets
     [resetToken]="resetToken()"
     [selectedPurchaseCount]="selectedPurchaseCount()"
+    [assignableUsers]="assignableUsers()"
+    [isLoadingAssignableUsers]="isLoadingAssignableUsers()"
+    [isAssigningPurchases]="isAssigningPurchases()"
+    [assignmentError]="assignmentError()"
+    [assignmentMessage]="assignmentMessage()"
     (statusChanged)="onStatusChanged($event)"
-    (possibleDuplicatesChanged)="onPossibleDuplicatesChanged($event)">
+    (possibleDuplicatesChanged)="onPossibleDuplicatesChanged($event)"
+    (assignmentUsersRequested)="onAssignmentUsersRequested()"
+    (assignRequested)="onAssignPurchases($event)">
   </app-tabsets>
 
   @if (isLoading()) {
@@ -25,10 +32,12 @@
   } @else {
     <app-table
       [resetToken]="resetToken()"
+      [selectionResetToken]="selectionResetToken()"
       [status]="selectedStatus()"
       [allPurchases]="purchases()"
       [purchases]="filteredPurchases()"
       (filtersChanged)="onTableFiltersChanged($event)"
+      (selectedPurchaseIdsChanged)="onSelectedPurchaseIdsChanged($event)"
       (selectedPurchaseCountChanged)="onSelectedPurchaseCountChanged($event)">
     </app-table>
   }

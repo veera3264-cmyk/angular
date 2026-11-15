@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  HostListener,
   effect,
   input,
   output,
@@ -14,6 +15,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
 import { PurchaseStatus } from '../../../models/purchaseStatus.model';
+import { AssignmentUser } from '../../../../services/assignement.service';
 
 interface Complexity {
   value: string;
@@ -42,17 +44,26 @@ interface Type {
 export class Tabsets {
   readonly resetToken = input(0);
   readonly selectedPurchaseCount = input(0);
+  readonly assignableUsers = input<AssignmentUser[]>([]);
+  readonly isLoadingAssignableUsers = input(false);
+  readonly isAssigningPurchases = input(false);
+  readonly assignmentError = input<string | null>(null);
+  readonly assignmentMessage = input<string | null>(null);
 
   readonly possibleDuplicatesChanged = output<boolean>();
   readonly statusChanged = output<PurchaseStatus>();
+  readonly assignmentUsersRequested = output<void>();
+  readonly assignRequested = output<number>();
 
   readonly showPossibleDuplicates = signal(false);
-  readonly selectedStatus = signal<PurchaseStatus>('pending');
-  readonly selectedTabIndex = signal(1);
+  readonly actionModal = signal<'assign' | 'rescan' | null>(null);
+  readonly selectedAssignmentUserId = signal<number | null>(null);
+  readonly selectedStatus = signal<PurchaseStatus>('deliveries');
+  readonly selectedTabIndex = signal(2);
 
   private lastResetToken = 0;
 
-  title = 'Pending';
+  title = 'Deliveries';
 
   readonly complexities: Complexity[] = [
     { value: 'all', viewValue: 'All' },
@@ -91,9 +102,16 @@ export class Tabsets {
         this.lastResetToken = resetToken;
 
         this.showPossibleDuplicates.set(false);
-        this.selectedStatus.set('pending');
+        this.selectedStatus.set('all');
         this.selectedTabIndex.set(0);
         this.title = 'All';
+        this.closeActionModal();
+      }
+    });
+
+    effect(() => {
+      if (this.assignmentMessage()) {
+        this.closeActionModal();
       }
     });
   }
@@ -114,6 +132,35 @@ export class Tabsets {
   onPossibleDuplicatesChange(value: boolean): void {
     this.showPossibleDuplicates.set(value);
     this.possibleDuplicatesChanged.emit(value);
+  }
+
+  onAssignmentClick(): void {
+    this.actionModal.set('assign');
+    this.selectedAssignmentUserId.set(null);
+    this.assignmentUsersRequested.emit();
+  }
+
+  onRescanClick(): void {
+    this.actionModal.set('rescan');
+  }
+
+  closeActionModal(): void {
+    this.actionModal.set(null);
+    this.selectedAssignmentUserId.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    this.closeActionModal();
+  }
+
+  onAssignSelected(): void {
+    const userId = this.selectedAssignmentUserId();
+    if (userId === null || this.isAssigningPurchases()) {
+      return;
+    }
+    console.log('Assigning purchases to user ID:', userId);
+    this.assignRequested.emit(userId);
   }
 
   onAddPurchase(): void {

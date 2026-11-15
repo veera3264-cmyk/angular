@@ -157,6 +157,21 @@
   width: 105px;
 }
 
+.mat-column-Order,
+.mat-column-filterOrder {
+  width: 90px;
+}
+
+.mat-column-UpdatedOn,
+.mat-column-filterUpdatedOn {
+  width: 120px;
+}
+
+.mat-column-PossibleDuplicates,
+.mat-column-filterPossibleDuplicates {
+  width: 150px;
+}
+
 .mat-column-Action,
 .mat-column-filterAction {
   width: 250px;

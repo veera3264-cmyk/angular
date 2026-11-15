@@ -102,8 +102,8 @@ export class Login {
         next: (result: any) => {
 
           console.log(result.status);
-           
-          ;
+
+
 
           if (result.status === 'SUCCESS') {
             this.idleService.startWatching();
@@ -119,7 +119,7 @@ export class Login {
                   console.log('Current URL:', this.router.url);
                 })
                 .catch(err => {
-                  console.error('Navigation Error:', err);
+                  console.error('Navigation Error:', 'Credentials are invalid or server error occurred', err);
                 });
 
             });
@@ -142,9 +142,13 @@ export class Login {
           console.error(error);
           finishAfterMinimumLoading(() => {
             this.isLoading = false;
-            this.errorMessage =
-              error.error?.message ||
-              'Unable to connect to server';
+            if (error.status === 401) {
+              this.errorMessage = 'Invalid email or password';
+            } else if (error.status === 0) {
+              this.errorMessage = 'Unable to connect to server';
+            } else {
+              this.errorMessage = 'Server error occurred';
+            }
             this.cdr.detectChanges();
           });
         }

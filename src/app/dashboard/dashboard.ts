@@ -11,4 +11,10 @@ import { Footer } from './mainpage/footer/footer';
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
-export class Dashboard {}
+
+export class Dashboard {
+
+
+
+
+}

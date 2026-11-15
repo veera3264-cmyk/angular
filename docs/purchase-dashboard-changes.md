@@ -36,6 +36,18 @@ The aging selector assumes the API's `aging` value is in hours and uses these ra
 
 The table formats Purchase Date, Invoice Date, and Created On as `DD/MM/YYYY`. The date filter itself uses Purchase Date, not Created On.
 
+## Manual purchase assignment
+
+Administrators can select purchases from any status, choose a user, and assign or reassign the selected purchases. The backend stores the administrator role in `users.user_role`; Hibernate adds this column on startup when schema updates are enabled. Promote an administrator explicitly:
+
+```sql
+UPDATE users
+SET user_role = 'ROLE_ADMIN'
+WHERE email = '<admin email>';
+```
+
+Only administrators can list assignment targets or perform manual assignments. The assignment-user endpoint returns usernames and emails, not passwords.
+
 ## Build-size configuration and assets
 
 - Removed the unused Font Awesome stylesheet; the login password visibility control now uses Angular Material's `mat-icon`.

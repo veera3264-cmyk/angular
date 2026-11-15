@@ -3,7 +3,7 @@ import { DateRangeFilter, EMPTY_SEARCH_CRITERIA_FILTERS, EMPTY_TABLE_FILTERS, Se
 import { Purchase } from '../../models/purchase.model';
 import { PurchaseStatus } from '../../models/purchaseStatus.model';
 import { PurchaseService } from '../../../services/purchase.service';
-import { AssignmentService } from '../../../services/assignement.service';
+import { AssignmentService, AssignmentUser } from '../../../services/assignement.service';
 import { Datepicker } from './datepicker/datepicker';
 import { SearchCriteria } from './searchcreteria/searchcreteria';
 import { Tabsets } from './tabsets/tabsets';
@@ -69,8 +69,15 @@ export class Mainpage implements OnInit {
   readonly dateRange = signal<DateRangeFilter | null>(null);
   readonly searchFilters = signal<SearchCriteriaFilters>(EMPTY_SEARCH_CRITERIA_FILTERS);
   readonly tableFilters = signal<TableFilters>(EMPTY_TABLE_FILTERS);
-  readonly selectedStatus = signal<PurchaseStatus>('pending');
+  readonly selectedStatus = signal<PurchaseStatus>('deliveries');
   readonly selectedPurchaseCount = signal(0);
+  readonly selectedPurchaseIds = signal<number[]>([]);
+  readonly assignableUsers = signal<AssignmentUser[]>([]);
+  readonly isLoadingAssignableUsers = signal(false);
+  readonly isAssigningPurchases = signal(false);
+  readonly assignmentError = signal<string | null>(null);
+  readonly assignmentMessage = signal<string | null>(null);
+  readonly selectionResetToken = signal(0);
 
   readonly filteredPurchases = computed(() => {
     const locationFilters = this.searchFilters();
@@ -170,6 +177,22 @@ export class Mainpage implements OnInit {
   });
 
   ngOnInit(): void {
+    this.assignmentService.triggerAssignment().subscribe({
+      next: assignments => {
+        this.assignedPurchaseIds.set(
+          new Set(assignments.map(assignment => assignment.id))
+        );
+        this.loadPurchases();
+      },
+      error: error => {
+        console.error('Could not trigger purchase assignment.', error);
+        this.loadMyAssignments();
+        this.loadPurchases();
+      }
+    });
+  }
+
+  private loadPurchases(): void {
     this.purchaseService.getPurchases().subscribe({
       next: purchases => {
         this.purchases.set(purchases);
@@ -179,14 +202,6 @@ export class Mainpage implements OnInit {
         console.error('Could not load purchases for the dashboard.', error);
         this.loadError.set('Purchases could not be loaded. Please try again later.');
         this.isLoading.set(false);
-      }
-    });
-
-    this.assignmentService.triggerAssignment().subscribe({
-      next: () => this.loadMyAssignments(),
-      error: error => {
-        console.error('Could not trigger purchase assignment.', error);
-        this.loadMyAssignments();
       }
     });
   }
@@ -200,6 +215,57 @@ export class Mainpage implements OnInit {
       },
       error: error => {
         console.error('Could not load assigned purchases.', error);
+      }
+    });
+  }
+
+  onAssignmentUsersRequested(): void {
+    this.assignmentError.set(null);
+    this.assignmentMessage.set(null);
+    this.isLoadingAssignableUsers.set(true);
+
+    this.assignmentService.getAssignableUsers().subscribe({
+      next: users => {
+        this.assignableUsers.set(users);
+        this.isLoadingAssignableUsers.set(false);
+      },
+      error: error => {
+        console.error('Could not load users for purchase assignment.', error);
+        this.assignmentError.set(
+          error.error?.message ?? 'Users could not be loaded. Administrator access is required.'
+        );
+        this.isLoadingAssignableUsers.set(false);
+      }
+    });
+  }
+
+  onAssignPurchases(targetUserId: number): void {
+    const purchaseIds = this.selectedPurchaseIds();
+    if (purchaseIds.length === 0 || this.isAssigningPurchases()) {
+      return;
+    }
+
+    this.assignmentError.set(null);
+    this.assignmentMessage.set(null);
+    this.isAssigningPurchases.set(true);
+
+    this.assignmentService.assignPurchases(purchaseIds, targetUserId).subscribe({
+      next: assignments => {
+        this.assignmentMessage.set(
+          `Assigned ${assignments.length} purchase${assignments.length === 1 ? '' : 's'}.`
+        );
+        this.selectedPurchaseIds.set([]);
+        this.selectedPurchaseCount.set(0);
+        this.selectionResetToken.update(token => token + 1);
+        this.isAssigningPurchases.set(false);
+        this.loadMyAssignments();
+      },
+      error: error => {
+        console.error('Could not assign selected purchases.', error);
+        this.assignmentError.set(
+          error.error?.message ?? 'Selected purchases could not be assigned.'
+        );
+        this.isAssigningPurchases.set(false);
       }
     });
   }
@@ -238,11 +304,15 @@ export class Mainpage implements OnInit {
     this.selectedPurchaseCount.set(count);
   }
 
+  onSelectedPurchaseIdsChanged(ids: number[]): void {
+    this.selectedPurchaseIds.set(ids);
+  }
+
   onClearAllFilters(): void {
     this.dateRange.set(null);
     this.searchFilters.set(EMPTY_SEARCH_CRITERIA_FILTERS);
     this.tableFilters.set(EMPTY_TABLE_FILTERS);
-    this.selectedStatus.set('pending');
+    this.selectedStatus.set('all');
     this.selectedPurchaseCount.set(0);
     this.resetToken.update(token => token + 1);
   }

@@ -14,7 +14,20 @@
                 <mat-label>
                     Select Location Or Location Name
                 </mat-label>
+                  @if (selectedLocation() !== null) {
 
+                    <button
+                        matSuffix
+                        type="button"
+                        class="location-clear-button"
+                        aria-label="Clear location search"
+                        (click)="clearLocation($event)">
+
+                        ×
+
+                    </button>
+
+                }
                 <mat-select
                     [ngModel]="selectedLocation()"
                     (ngModelChange)="selectedLocation.set($event); emitFilters()">
@@ -34,20 +47,7 @@
 
                 </mat-select>
 
-                @if (selectedLocation() !== null) {
-
-                    <button
-                        matSuffix
-                        type="button"
-                        class="location-clear-button"
-                        aria-label="Clear location search"
-                        (click)="clearLocation($event)">
-
-                        ×
-
-                    </button>
-
-                }
+              
 
             </mat-form-field>
 

@@ -63,4 +63,14 @@ export class AssignmentService {
       }
     );
   }
+
+  unassignPurchases(purchaseIds: number[]): Observable<AssignedPurchase[]> {
+    return this.http.post<AssignedPurchase[]>(
+      `${this.apiUrl}/unassign`,
+      { purchaseIds },
+      {
+        withCredentials: true
+      }
+    );
+  }
 }

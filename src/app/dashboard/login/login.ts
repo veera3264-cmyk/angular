@@ -85,6 +85,7 @@ export class Login {
 
     const minimumLoaderDuration = 500;
     const loadingStartedAt = Date.now();
+    // Avoid a flash of the loading state when the login request returns immediately.
     const finishAfterMinimumLoading = (action: () => void): void => {
       const remainingDuration = Math.max(
         0,

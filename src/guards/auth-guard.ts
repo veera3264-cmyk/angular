@@ -8,6 +8,7 @@ export const authGuard: CanActivateFn = () => {
   const http = inject(HttpClient);
   const router = inject(Router);
 
+  // Validate the cookie-backed session before activating the protected dashboard route.
   return http.get(
     'http://localhost:8080/auth/me',
     {

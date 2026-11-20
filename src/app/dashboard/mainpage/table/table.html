@@ -78,7 +78,16 @@
 
     <ng-container matColumnDef="Order">
       <th mat-header-cell *matHeaderCellDef>Order</th>
-      <td mat-cell *matCellDef="let element"></td>
+      <td mat-cell *matCellDef="let element">
+        @if (assignedPurchaseIds().has(element.id)) {
+          <button
+            type="button"
+            class="action-button order-button"
+            [attr.aria-label]="'Order purchase ' + element.id">
+            Order
+          </button>
+        }
+      </td>
     </ng-container>
 
     <ng-container matColumnDef="UpdatedOn">
@@ -186,7 +195,8 @@
       <th mat-header-cell *matHeaderCellDef></th>
     </ng-container>
     <ng-container matColumnDef="filterOrder">
-      <th mat-header-cell *matHeaderCellDef></th>
+      <th mat-header-cell *matHeaderCellDef>
+      </th>
     </ng-container>
     <ng-container matColumnDef="filterUpdatedOn">
       <th mat-header-cell *matHeaderCellDef></th>
@@ -214,6 +224,7 @@
     </ng-container>
 
     <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+    <!-- A dedicated header row keeps each inline filter aligned with its data column. -->
     <tr mat-header-row *matHeaderRowDef="filterColumns()" class="filter-row"></tr>
     <tr mat-row *matRowDef="let row; columns: displayedColumns()"></tr>
     <tr class="mat-row" *matNoDataRow>

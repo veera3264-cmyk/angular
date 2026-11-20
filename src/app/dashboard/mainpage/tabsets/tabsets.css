@@ -5,11 +5,11 @@
 
 .divider-container {
   display: grid;
-  grid-template-columns: minmax(140px, 0.8fr) auto minmax(250px, 1fr) minmax(360px, 1.4fr) auto;
+  grid-template-columns: minmax(120px, 0.8fr) auto minmax(190px, 1fr) minmax(220px, 1.1fr) auto;
   grid-template-areas: "title duplicates complexity type add";
-  padding: 10px;
+  padding: 6px;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
   width: 100%;
   box-sizing: border-box;
 }
@@ -19,7 +19,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -41,14 +41,13 @@
 }
 
 .assignment-message {
-  grid-column: 1 / -1;
   margin: 0;
   color: #1b5e20;
   font-size: 13px;
 }
 
 .toolbar-action {
-  padding: 6px 10px;
+  padding: 5px 8px;
   border: 0;
   border-radius: 3px;
   color: #ffffff;
@@ -161,18 +160,18 @@
 
 .complexity-control {
   grid-area: complexity;
-  margin-left: 35%;
+  margin-left: 0;
 }
 
 .type-control {
   grid-area: type;
-  margin-left: 25%;
+  margin-left: 0;
 }
 
 .toolbar-control {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -190,16 +189,16 @@ mat-form-field {
 }
 
 .compact-field {
-  width: 200px;
-  max-width: 200px;
+  width: 150px;
+  max-width: 150px;
   min-width: 0;
-  flex: 0 1 200px;
+  flex: 0 1 150px;
 }
 
 .type-field {
-  width: 320px;
+  width: 180px;
   max-width: 100%;
-  flex: 0 1 320px;
+  flex: 0 1 180px;
 }
 
 ::ng-deep .compact-field.mat-mdc-form-field.mat-form-field-appearance-outline .mat-mdc-form-field-infix {
@@ -220,7 +219,7 @@ mat-form-field {
 
 
 .btn-success {
-  height: 40px;
+  height: 34px;
   white-space: nowrap;
   background-color: #5cca5f;
   margin-left: 0;
@@ -229,6 +228,16 @@ mat-form-field {
 .add-purchase-container {
   grid-area: add;
   justify-self: end;
+}
+
+::ng-deep .mat-mdc-tab {
+  min-width: 76px;
+  height: 40px;
+  padding: 0 8px;
+}
+
+::ng-deep .mat-mdc-tab .mdc-tab__text-label {
+  font-size: 12px;
 }
 
 @media (max-width: 1200px) {

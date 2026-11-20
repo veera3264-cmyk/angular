@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { DateRangeFilter } from '../purchase-filters.model';
 
 function recentDateRange(days: number): DateRangeFilter {
+  // Include today in the requested number of calendar days.
   const endDate = new Date();
   endDate.setHours(0, 0, 0, 0);
 
@@ -58,6 +59,7 @@ export class Datepicker implements OnInit {
       this.lastResetToken = resetToken;
       this.startDate.set(null);
       this.endDate.set(null);
+      // Clearing filters restores the date picker's default seven-day range.
       this.selectQuickRange(7);
     });
    

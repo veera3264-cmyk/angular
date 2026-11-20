@@ -40,14 +40,14 @@
 .custom-table .mat-mdc-header-cell {
   background: #6d777f;
   color: #ffffff;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
-  padding: 8px 8px;
+  padding: 6px;
   border-right: 1px solid #8a939a;
-  height: 60px;
+  height: 48px;
   white-space: normal;
   text-align: center;
-  line-height: 1.35;
+  line-height: 1.25;
 }
 
 .mat-mdc-header-cell:last-child {
@@ -55,12 +55,13 @@
 }
 
 .mat-mdc-cell {
-  padding: 12px 10px;
+  padding: 8px 7px;
   color: #2a2f36;
-  font-size: 12px;
+  font-size: 11px;
   border-right: 1px solid #edf0f4;
   border-top: 1px solid #edf0f4;
   background: #ffffff;
+  overflow-wrap: anywhere;
 }
 
 .mat-mdc-row:nth-child(even) .mat-mdc-cell {
@@ -72,7 +73,7 @@
 }
 
 .mat-mdc-header-row {
-  min-height: 60px;
+  min-height: 48px;
 }
 
 .mat-mdc-table .mat-mdc-header-cell,
@@ -84,8 +85,8 @@
   background: #dce3eb;
   border-right: 1px solid #7b858e;
   border-top: 1px solid #7b858e;
-  padding: 7px 8px;
-  height: 52px;
+  padding: 5px;
+  height: 42px;
   text-align: left;
 }
 
@@ -97,13 +98,13 @@
 .filter-row input {
   display: block;
   width: 100%;
-  height: 30px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 7px;
   background-color: #ffffff;
   border: 1px solid #d2d7dc;
   border-radius: 3px;
   color: #687786;
-  font-size: 12px;
+  font-size: 11px;
   box-sizing: border-box;
   font-family: inherit;
 }
@@ -114,12 +115,12 @@
 
 .mat-column-Groups,
 .mat-column-filterGroups {
-  width: 120px;
+  width: 90px;
 }
 
 .mat-column-Location,
 .mat-column-filterLocation {
-  width: 165px;
+  width: 100px;
 }
 
 .mat-column-PurchaseDate,
@@ -130,56 +131,56 @@
 .mat-column-filterInvoiceDate,
 .mat-column-InvoiceAmount,
 .mat-column-filterInvoiceAmount {
-  width: 115px;
+  width: 88px;
 }
 
 .mat-column-Vendor,
 .mat-column-filterVendor {
-  width: 195px;
+  width: 125px;
 }
 
 .mat-column-Payment,
 .mat-column-filterPayment,
 .mat-column-Invoice,
 .mat-column-filterInvoice {
-  width: 120px;
+  width: 90px;
 }
 
 .mat-column-Comments,
 .mat-column-filterComments {
-  width: 100px;
+  width: 75px;
 }
 
 .mat-column-CreatedOn,
 .mat-column-filterCreatedOn,
 .mat-column-Aging,
 .mat-column-filterAging {
-  width: 105px;
+  width: 85px;
 }
 
 .mat-column-Order,
 .mat-column-filterOrder {
-  width: 90px;
+  width: 65px;
 }
 
 .mat-column-UpdatedOn,
 .mat-column-filterUpdatedOn {
-  width: 120px;
+  width: 90px;
 }
 
 .mat-column-PossibleDuplicates,
 .mat-column-filterPossibleDuplicates {
-  width: 150px;
+  width: 110px;
 }
 
 .mat-column-Action,
 .mat-column-filterAction {
-  width: 250px;
+  width: 190px;
 }
 
 .mat-column-select,
 .mat-column-filterSelect {
-  width: 44px;
+  width: 36px;
   text-align: center;
 }
 
@@ -193,16 +194,20 @@
 
 .action-button {
   margin: 2px;
-  padding: 6px 8px;
+  padding: 5px 5px;
   border: 0;
   border-radius: 3px;
   color: #ffffff;
   cursor: pointer;
   font: inherit;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .confirm-button {
+  background: #337ab7;
+}
+
+.order-button {
   background: #337ab7;
 }
 

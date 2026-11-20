@@ -5,10 +5,11 @@
 
 .filter-container {
     display: grid;
-    grid-template-columns: minmax(260px, 440px) minmax(200px, 288px) minmax(200px, 288px) minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: minmax(170px, 0.6fr) minmax(240px, 1.2fr) minmax(240px, 1.2fr) auto;
+    gap: 8px;
+
     align-items: center;
-    padding: 4px 0 12px;
+    padding: 10px 0 8px;
     box-sizing: border-box;
 }
 
@@ -43,7 +44,14 @@
 }
 
 mat-form-field {
-    width: 100%;
+    width: 80%;
+}
+
+.purchasedate,
+.invoicedate {
+    width: 60%;
+    margin: 0;
+    
 }
 
 .location-table {
@@ -80,35 +88,37 @@ mat-form-field {
 
 .clear-button {
     box-sizing: border-box;
-    width: 155px;
+    width: 140px;
     max-width: 100%;
     padding: 0 8px;
     background-color: #ff304f;
-    height: 36px;
+    height: 32px;
     border-radius: 3px;
     color: white;
     border: none;
-    font-size: 13px;
+    font-size: 12px;
     white-space: nowrap;
 }
 
 ::ng-deep .filter-container .mat-mdc-text-field-wrapper,
 ::ng-deep .filter-container .mat-mdc-form-field-flex {
-    height: 36px;
+    height: 32px;
 }
 
 ::ng-deep .filter-container .mat-mdc-form-field-infix {
     box-sizing: border-box;
-    min-height: 36px;
-    padding-top: 6px;
-    padding-bottom: 6px;
+    min-height: 32px;
+    padding-top: 4px;
+    padding-bottom: 4px;
 }
 
-::ng-deep .location-filter .mat-mdc-form-field.mat-form-field-appearance-outline .mat-mdc-form-field-infix {
-    height: 36px;
-    min-height: 36px;
-    padding-top: 6px;
-    padding-bottom: 6px;
+::ng-deep .location-filter .mat-mdc-form-field.mat-form-field-appearance-outline .mat-mdc-form-field-infix,
+::ng-deep .purchasedate .mat-mdc-form-field.mat-form-field-appearance-outline .mat-mdc-form-field-infix,
+::ng-deep .invoicedate .mat-mdc-form-field.mat-form-field-appearance-outline .mat-mdc-form-field-infix {
+    height: 32px;
+    min-height: 30px;
+    padding-top: 4px;
+    padding-bottom: 0px;
 }
 
 ::ng-deep .filter-container .mat-mdc-floating-label {

@@ -40,6 +40,7 @@ export class Table implements AfterViewInit {
   readonly filtersChanged = output<TableFilters>();
   readonly selectedPurchaseIdsChanged = output<number[]>();
   readonly selectedPurchaseCountChanged = output<number>();
+  readonly assignedPurchaseIds = input<ReadonlySet<number>>(new Set<number>());
 
   readonly selectedPurchaseIds = signal<Set<number>>(new Set());
   readonly allVisiblePurchasesSelected = computed(() => {
@@ -128,11 +129,13 @@ export class Table implements AfterViewInit {
       const selectedIds = this.selectedPurchaseIds();
       const nextSelectedIds = new Set([...selectedIds].filter(id => visibleIds.has(id)));
 
+      // Keep selections scoped to the currently filtered purchases.
       this.updateSelectedPurchaseIds(nextSelectedIds);
     });
 
     effect(() => {
       this.selectionResetToken();
+      // Assignment clears the selection independently of the filter reset control.
       untracked(() => this.updateSelectedPurchaseIds(new Set()));
     });
 

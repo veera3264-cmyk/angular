@@ -11,6 +11,7 @@ import {
 
 import { routes } from './app.routes';
 import {authInterceptor} from './interceptors/auth.interceptor';
+import { errorInterceptor } from './interceptors/error.interceptor';
 
 
 export const appConfig: ApplicationConfig = {
@@ -18,8 +19,9 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(
+      // Attach session cookies before handling HTTP errors globally.
       withInterceptors([
-        authInterceptor
+        authInterceptor,errorInterceptor
       ])
     )
   ]

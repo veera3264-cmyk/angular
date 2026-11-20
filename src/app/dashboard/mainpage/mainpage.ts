@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
 import { DateRangeFilter, EMPTY_SEARCH_CRITERIA_FILTERS, EMPTY_TABLE_FILTERS, SearchCriteriaFilters, TableFilters } from './purchase-filters.model';
 import { Purchase } from '../../models/purchase.model';
 import { PurchaseStatus } from '../../models/purchaseStatus.model';
@@ -14,6 +22,7 @@ function parsePurchaseDate(value: string | null): Date | null {
     return null;
   }
 
+  // Parse the calendar date locally so ISO timestamps don't shift dates by timezone.
   const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(value);
   if (!match) {
     return null;
@@ -57,7 +66,7 @@ function isWithinRange(value: string | null, range: DateRangeFilter): boolean {
   templateUrl: './mainpage.html',
   styleUrl: './mainpage.css'
 })
-export class Mainpage implements OnInit {
+export class Mainpage implements OnInit, OnDestroy {
   private readonly purchaseService = inject(PurchaseService);
   private readonly assignmentService = inject(AssignmentService);
 
@@ -77,6 +86,26 @@ export class Mainpage implements OnInit {
   readonly isAssigningPurchases = signal(false);
   readonly assignmentError = signal<string | null>(null);
   readonly assignmentMessage = signal<string | null>(null);
+  private assignmentMessageTimeout?: ReturnType<typeof setTimeout>;
+
+  showMessage(message: string): void {
+    if (this.assignmentMessageTimeout !== undefined) {
+      clearTimeout(this.assignmentMessageTimeout);
+    }
+
+    this.assignmentMessage.set(message);
+    this.assignmentMessageTimeout = setTimeout(() => {
+      this.assignmentMessage.set(null);
+      this.assignmentMessageTimeout = undefined;
+    }, 2000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.assignmentMessageTimeout !== undefined) {
+      clearTimeout(this.assignmentMessageTimeout);
+    }
+  }
+
   readonly selectionResetToken = signal(0);
 
   readonly filteredPurchases = computed(() => {
@@ -88,6 +117,7 @@ export class Mainpage implements OnInit {
       locationFilters.purchaseDateRange
     ].filter((range): range is DateRangeFilter => range !== null);
 
+    // Each selected purchase-date range is an additional constraint.
     return this.purchases().filter(purchase => {
       if (
         selectedStatus === 'deliveries' &&
@@ -186,6 +216,7 @@ export class Mainpage implements OnInit {
       },
       error: error => {
         console.error('Could not trigger purchase assignment.', error);
+        // Continue loading with the user's existing assignments if auto-assignment fails.
         this.loadMyAssignments();
         this.loadPurchases();
       }
@@ -251,11 +282,12 @@ export class Mainpage implements OnInit {
 
     this.assignmentService.assignPurchases(purchaseIds, targetUserId).subscribe({
       next: assignments => {
-        this.assignmentMessage.set(
+        this.showMessage(
           `Assigned ${assignments.length} purchase${assignments.length === 1 ? '' : 's'}.`
         );
         this.selectedPurchaseIds.set([]);
         this.selectedPurchaseCount.set(0);
+        // Notify the table to clear its local checkbox state after a successful assignment.
         this.selectionResetToken.update(token => token + 1);
         this.isAssigningPurchases.set(false);
         this.loadMyAssignments();
@@ -264,6 +296,37 @@ export class Mainpage implements OnInit {
         console.error('Could not assign selected purchases.', error);
         this.assignmentError.set(
           error.error?.message ?? 'Selected purchases could not be assigned.'
+        );
+        this.isAssigningPurchases.set(false);
+      }
+    });
+  }
+
+  onUnassignPurchases(): void {
+    const purchaseIds = this.selectedPurchaseIds();
+    if (purchaseIds.length === 0 || this.isAssigningPurchases()) {
+      return;
+    }
+
+    this.assignmentError.set(null);
+    this.assignmentMessage.set(null);
+    this.isAssigningPurchases.set(true);
+
+    this.assignmentService.unassignPurchases(purchaseIds).subscribe({
+      next: assignments => {
+        this.showMessage(
+          `Unassigned ${assignments.length} purchase${assignments.length === 1 ? '' : 's'}.`
+        );
+        this.selectedPurchaseIds.set([]);
+        this.selectedPurchaseCount.set(0);
+        this.selectionResetToken.update(token => token + 1);
+        this.isAssigningPurchases.set(false);
+        this.loadMyAssignments();
+      },
+      error: error => {
+        console.error('Could not unassign selected purchases.', error);
+        this.assignmentError.set(
+          error.error?.message ?? 'Selected purchases could not be unassigned.'
         );
         this.isAssigningPurchases.set(false);
       }

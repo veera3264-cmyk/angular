@@ -81,6 +81,7 @@ export class SearchCriteria implements OnInit {
     startDate: Date | null,
     endDate: Date | null
   ): DateRangeFilter | null {
+    // Ignore partial or reversed ranges until the user selects a valid pair.
     if (!startDate || !endDate || startDate > endDate) {
       return null;
     }

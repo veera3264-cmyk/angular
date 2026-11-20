@@ -39,4 +39,35 @@ describe('Tabsets assignment action', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
   });
+
+  it('emits an unassign request for the unassign selection', async () => {
+    await TestBed.configureTestingModule({
+      imports: [Tabsets]
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(Tabsets);
+    fixture.detectChanges();
+
+    const unassignRequested = vi.fn();
+    fixture.componentInstance.unassignRequested.subscribe(unassignRequested);
+
+    fixture.componentInstance.onUserSelectionChanged('UNASSIGN');
+    fixture.componentInstance.onAssignSelected();
+
+    expect(unassignRequested).toHaveBeenCalledOnce();
+  });
+
+  it('resets the tab state to All when filters are cleared', async () => {
+    await TestBed.configureTestingModule({
+      imports: [Tabsets]
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(Tabsets);
+    fixture.componentRef.setInput('resetToken', 1);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.selectedStatus()).toBe('all');
+    expect(fixture.componentInstance.selectedTabIndex()).toBe(0);
+    expect(fixture.componentInstance.title).toBe('All');
+  });
 });

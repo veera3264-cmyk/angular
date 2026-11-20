@@ -1,6 +1,6 @@
 <mat-tab-group
   [selectedIndex]="selectedTabIndex()"
-  animationDuration="1ms"
+  animationDuration="2ms"
   (selectedIndexChange)="onTabChanged($event)">
   @for(tab of purchaseTabs; track tab.value){
     <mat-tab [label]="tab.label"></mat-tab>
@@ -26,9 +26,14 @@
       </div>
     }
   </div>
-  @if (assignmentMessage()) {
-    <p class="assignment-message" role="status">{{ assignmentMessage() }}</p>
-  }
+  @if (assignmentMessage() && selectedTabIndex() === 2) {
+  
+      <p class="assignment-message" role="status">
+        {{ assignmentMessage() }}
+      </p>
+    }
+    
+  
 
   <div class="toolbar-control duplicate-control">
     <input
@@ -100,14 +105,15 @@
 
         @if (isLoadingAssignableUsers()) {
           <p role="status">Loading users…</p>
-        } @else if (assignableUsers().length > 0) {
+        } @else {
           <label for="assignmentUser">Assign selected to</label>
           <select
             id="assignmentUser"
             aria-label="Assign selected purchases to user"
             [ngModel]="selectedAssignmentUserId()"
-            (ngModelChange)="selectedAssignmentUserId.set($event)">
+            (ngModelChange)="onUserSelectionChanged($event)">
             <option [ngValue]="null">Select user</option>
+            <option [ngValue]="'UNASSIGN'">Un Assign </option>
             @for (user of assignableUsers(); track user.id) {
               <option [ngValue]="user.id">{{ user.username }} ({{ user.email }})</option>
             }
@@ -117,7 +123,7 @@
         @if (assignmentError()) {
           <p role="alert">{{ assignmentError() }}</p>
         } @else if (!isLoadingAssignableUsers() && assignableUsers().length === 0) {
-          <p>No users are available to assign.</p>
+          <p>No users are available to assign. You can still unassign the selected purchases.</p>
         }
 
         <div class="modal-actions">
@@ -127,10 +133,14 @@
             class="modal-confirm"
             [disabled]="selectedAssignmentUserId() === null || isAssigningPurchases()"
             (click)="onAssignSelected()">
-            {{ isAssigningPurchases() ? 'Assigning…' : 'Confirm assignment' }}
+            @if (isAssigningPurchases()) {
+              {{ selectedAssignmentUserId() === 'UNASSIGN' ? 'Unassigning…' : 'Assigning…' }}
+            } @else {
+              {{ selectedAssignmentUserId() === 'UNASSIGN' ? 'Confirm unassignment' : 'Confirm assignment' }}
+            }
           </button>
         </div>
-      } @else {
+      } @else if (modal === 'rescan') {
         <h2 id="rescan-dialog-title">Rescan selected purchases</h2>
         <p>The rescan action is not connected yet.</p>
         <div class="modal-actions">

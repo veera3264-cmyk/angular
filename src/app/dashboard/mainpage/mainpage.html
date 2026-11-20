@@ -22,7 +22,8 @@
     (statusChanged)="onStatusChanged($event)"
     (possibleDuplicatesChanged)="onPossibleDuplicatesChanged($event)"
     (assignmentUsersRequested)="onAssignmentUsersRequested()"
-    (assignRequested)="onAssignPurchases($event)">
+    (assignRequested)="onAssignPurchases($event)"
+    (unassignRequested)="onUnassignPurchases()">
   </app-tabsets>
 
   @if (isLoading()) {
@@ -38,7 +39,11 @@
       [purchases]="filteredPurchases()"
       (filtersChanged)="onTableFiltersChanged($event)"
       (selectedPurchaseIdsChanged)="onSelectedPurchaseIdsChanged($event)"
-      (selectedPurchaseCountChanged)="onSelectedPurchaseCountChanged($event)">
+      (selectedPurchaseCountChanged)="onSelectedPurchaseCountChanged($event)"
+      (assignableUsers)="assignableUsers()"
+      [assignedPurchaseIds]="assignedPurchaseIds()">
+      
+      
     </app-table>
   }
 </div>

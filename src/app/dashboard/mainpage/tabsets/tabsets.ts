@@ -41,6 +41,9 @@ interface Type {
   templateUrl: './tabsets.html',
   styleUrl: './tabsets.css'
 })
+
+
+
 export class Tabsets {
   readonly resetToken = input(0);
   readonly selectedPurchaseCount = input(0);
@@ -54,10 +57,11 @@ export class Tabsets {
   readonly statusChanged = output<PurchaseStatus>();
   readonly assignmentUsersRequested = output<void>();
   readonly assignRequested = output<number>();
+  readonly unassignRequested = output<void>();
 
   readonly showPossibleDuplicates = signal(false);
   readonly actionModal = signal<'assign' | 'rescan' | null>(null);
-  readonly selectedAssignmentUserId = signal<number | null>(null);
+  readonly selectedAssignmentUserId = signal<number | 'UNASSIGN' | null>(null);
   readonly selectedStatus = signal<PurchaseStatus>('deliveries');
   readonly selectedTabIndex = signal(2);
 
@@ -101,6 +105,7 @@ export class Tabsets {
       if (resetToken !== this.lastResetToken) {
         this.lastResetToken = resetToken;
 
+        // Reset the toolbar state along with the filters controlled by the parent.
         this.showPossibleDuplicates.set(false);
         this.selectedStatus.set('all');
         this.selectedTabIndex.set(0);
@@ -143,6 +148,13 @@ export class Tabsets {
   onRescanClick(): void {
     this.actionModal.set('rescan');
   }
+  onUserSelectionChanged(value: number | string | null): void {
+    this.selectedAssignmentUserId.set(
+      value === 'UNASSIGN' || typeof value === 'number' ? value : null
+     
+    );
+  }
+ 
 
   closeActionModal(): void {
     this.actionModal.set(null);
@@ -159,7 +171,12 @@ export class Tabsets {
     if (userId === null || this.isAssigningPurchases()) {
       return;
     }
-    console.log('Assigning purchases to user ID:', userId);
+
+    if (userId === 'UNASSIGN') {
+      this.unassignRequested.emit();
+      return;
+    }
+
     this.assignRequested.emit(userId);
   }
 

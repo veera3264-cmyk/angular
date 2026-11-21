@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 export interface AssignedPurchase {
   id: number;
 }
@@ -21,7 +21,7 @@ export class AssignmentService {
   // Use your actual Spring Boot base URL
   private readonly apiUrl = 'http://localhost:8080/auth/assignments';
 
- 
+
 
   triggerAssignment(): Observable<AssignedPurchase[]> {
     return this.http.post<AssignedPurchase[]>(
@@ -49,6 +49,7 @@ export class AssignmentService {
         withCredentials: true
       }
     );
+
   }
 
   assignPurchases(
@@ -71,6 +72,13 @@ export class AssignmentService {
       {
         withCredentials: true
       }
+    );
+  }
+  unassignAllPurchases(): Observable<void> {
+    return this.http.post<void>(
+      `${this.apiUrl}/unassign-all`,
+      {},
+      { withCredentials: true }
     );
   }
 }

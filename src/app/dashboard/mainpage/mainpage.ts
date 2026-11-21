@@ -255,10 +255,12 @@ export class Mainpage implements OnInit, OnDestroy {
     this.assignmentMessage.set(null);
     this.isLoadingAssignableUsers.set(true);
 
+
     this.assignmentService.getAssignableUsers().subscribe({
       next: users => {
         this.assignableUsers.set(users);
         this.isLoadingAssignableUsers.set(false);
+       
       },
       error: error => {
         console.error('Could not load users for purchase assignment.', error);

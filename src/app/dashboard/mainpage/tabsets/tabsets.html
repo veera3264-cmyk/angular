@@ -115,7 +115,7 @@
             <option [ngValue]="null">Select user</option>
             <option [ngValue]="'UNASSIGN'">Un Assign </option>
             @for (user of assignableUsers(); track user.id) {
-              <option [ngValue]="user.id">{{ user.username }} ({{ user.email }})</option>
+              <option [ngValue]="user.id">{{ user.username }} </option>
             }
           </select>
         }

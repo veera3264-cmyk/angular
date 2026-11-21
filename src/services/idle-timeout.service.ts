@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { fromEvent, merge, Subscription, timer } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { AuthService } from './auth.service';
+import { AssignmentService } from './assignement.service';
 
 @Injectable({
   providedIn: 'root',
@@ -11,10 +12,12 @@ export class IdleTimeoutService {
   private router = inject(Router);
   private ngZone = inject(NgZone);
   private authService = inject(AuthService);
+  private assignmentService = inject(AssignmentService);
 
   // Set timeout duration in milliseconds (e.g., 10 minutes = 10 * 60 * 1000)
   private readonly IDLE_TIMEOUT_MS = 10 * 60 * 1000;
   private idleSubscription?: Subscription;
+ 
 
   startWatching(): void {
     // Stop any existing watcher before starting a new one
@@ -38,7 +41,7 @@ export class IdleTimeoutService {
         )
         .subscribe(() => {
           this.ngZone.run(() => this.logoutUser());
-        });
+        }); 
     });
   }
 
@@ -47,18 +50,23 @@ export class IdleTimeoutService {
   }
 
   private logoutUser(): void {
-    this.stopWatching();
+  this.stopWatching();
 
-    this.authService.logout().subscribe({
+  this.assignmentService
+    .unassignAllPurchases()
+    .pipe(
+      switchMap(() => this.authService.logout())
+    )
+    .subscribe({
       next: () => {
         void this.router.navigate(['/'], {
           queryParams: { reason: 'inactivity' },
         });
       },
-      error: (error: unknown) => {
-        console.error('Automatic logout failed', error);
+      error: (error) => {
+        console.error('Auto logout failed', error);
         this.startWatching();
       },
     });
-  }
+}
 }

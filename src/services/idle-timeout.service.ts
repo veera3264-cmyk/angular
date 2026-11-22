@@ -17,7 +17,7 @@ export class IdleTimeoutService {
   // Set timeout duration in milliseconds (e.g., 10 minutes = 10 * 60 * 1000)
   private readonly IDLE_TIMEOUT_MS = 10 * 60 * 1000;
   private idleSubscription?: Subscription;
- 
+
 
   startWatching(): void {
     // Stop any existing watcher before starting a new one
@@ -41,7 +41,7 @@ export class IdleTimeoutService {
         )
         .subscribe(() => {
           this.ngZone.run(() => this.logoutUser());
-        }); 
+        });
     });
   }
 
@@ -50,23 +50,24 @@ export class IdleTimeoutService {
   }
 
   private logoutUser(): void {
-  this.stopWatching();
+    this.stopWatching();
 
-  this.assignmentService
-    .unassignAllPurchases()
-    .pipe(
-      switchMap(() => this.authService.logout())
-    )
-    .subscribe({
-      next: () => {
-        void this.router.navigate(['/'], {
-          queryParams: { reason: 'inactivity' },
-        });
-      },
-      error: (error) => {
-        console.error('Auto logout failed', error);
-        this.startWatching();
-      },
-    });
-}
+    this.assignmentService
+      .unassignAllPurchases()
+      .pipe(
+        switchMap(() => this.authService.logout())
+      )
+      .subscribe({
+        next: () => {
+          sessionStorage.removeItem('triggerAutoAssignment');
+          void this.router.navigate(['/'], {
+            queryParams: { reason: 'inactivity' },
+          });
+        },
+        error: (error) => {
+          console.error('Auto logout failed', error);
+          this.startWatching();
+        },
+      });
+  }
 }

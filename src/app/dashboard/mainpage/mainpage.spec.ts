@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
 import { AssignmentService, AssignedPurchase } from '../../../services/assignement.service';
@@ -31,7 +31,7 @@ describe('Mainpage', () => {
 
       expect(mainpage.assignmentMessage()).toBe('Latest message');
 
-      vi.advanceTimersByTime(100);
+      vi.advanceTimersByTime(1800);
       expect(mainpage.assignmentMessage()).toBeNull();
     } finally {
       fixture.destroy();
@@ -40,6 +40,7 @@ describe('Mainpage', () => {
   });
 
   it('shows assigned deliveries after the automatic assignment request completes', async () => {
+    sessionStorage.setItem('triggerAutoAssignment', 'true');
     const assignmentResponse = new Subject<AssignedPurchase[]>();
     const assignedPurchase: Purchase = {
       id: 42,
@@ -97,6 +98,42 @@ describe('Mainpage', () => {
     expect(mainpage.selectedStatus()).toBe('all');
   });
 
+  it('loads assignable users on request and displays failures', async () => {
+    const assignmentService = {
+      triggerAssignment: vi.fn(() => of([])),
+      getMyAssignments: vi.fn(() => of([])),
+      getAssignableUsers: vi.fn(() => {
+        return throwError(() => ({
+          error: { message: 'Administrator access is required.' }
+        }));
+      })
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [Mainpage],
+      providers: [
+        { provide: PurchaseService, useValue: { getPurchases: vi.fn(() => of([])) } },
+        { provide: AssignmentService, useValue: assignmentService }
+      ]
+    })
+      .overrideComponent(Mainpage, { set: { imports: [], template: '' } })
+      .compileComponents();
+
+    const fixture = TestBed.createComponent(Mainpage);
+    fixture.detectChanges();
+
+    expect(assignmentService.getAssignableUsers).not.toHaveBeenCalled();
+
+    const mainpage = fixture.componentInstance;
+    mainpage.onAssignmentUsersRequested();
+
+    expect(assignmentService.getAssignableUsers).toHaveBeenCalledOnce();
+    expect(mainpage.assignmentError()).toBe('Administrator access is required.');
+    expect(mainpage.isLoadingAssignableUsers()).toBe(false);
+
+    fixture.destroy();
+  });
+
   it('assigns selected purchases to the chosen user and clears the selection', async () => {
     const assignedPurchase: Purchase = {
       id: 42,
@@ -150,7 +187,7 @@ describe('Mainpage', () => {
     expect(mainpage.selectedPurchaseCount()).toBe(0);
     expect(mainpage.selectedPurchaseIds()).toEqual([]);
     expect(mainpage.assignmentMessage()).toBe('Assigned 1 purchase.');
-    expect(assignmentService.getMyAssignments).toHaveBeenCalledOnce();
+    expect(assignmentService.getMyAssignments).toHaveBeenCalledTimes(2);
   });
 
   it('unassigns selected purchases and clears the selection', async () => {

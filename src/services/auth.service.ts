@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { catchError, Observable, shareReplay, throwError } from 'rxjs';
 
 export interface LoginRequest {
   email: string;
@@ -19,6 +19,7 @@ export interface LoginResponse {
 export class AuthService {
 
   private http = inject(HttpClient);
+  private currentUserRequest$: Observable<any> | null = null;
 
   private readonly apiUrl = 'http://localhost:8080/auth';
 
@@ -32,15 +33,25 @@ export class AuthService {
     );
   }
   getCurrentUser() {
-    return this.http.get<any>(
-      `${this.apiUrl}/me`,
-      {
-        withCredentials: true
-      }
-    );
-  }
+    if (this.currentUserRequest$ === null) {
+      this.currentUserRequest$ = this.http.get<any>(
+        `${this.apiUrl}/me`,
+        {
+          withCredentials: true
+        }
+      ).pipe(
+        catchError(error => {
+          this.currentUserRequest$ = null;
+          return throwError(() => error);
+        }),
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+    }
 
+    return this.currentUserRequest$;
+  }
   logout(): Observable<void> {
+    this.currentUserRequest$ = null;
     return this.http.post<void>(
       `${this.apiUrl}/logout`,
       {},

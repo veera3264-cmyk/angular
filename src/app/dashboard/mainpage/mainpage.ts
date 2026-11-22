@@ -7,6 +7,8 @@ import {
   inject,
   signal
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { DateRangeFilter, EMPTY_SEARCH_CRITERIA_FILTERS, EMPTY_TABLE_FILTERS, SearchCriteriaFilters, TableFilters } from './purchase-filters.model';
 import { Purchase } from '../../models/purchase.model';
 import { PurchaseStatus } from '../../models/purchaseStatus.model';
@@ -16,6 +18,7 @@ import { Datepicker } from './datepicker/datepicker';
 import { SearchCriteria } from './searchcreteria/searchcreteria';
 import { Tabsets } from './tabsets/tabsets';
 import { Table } from './table/table';
+import { TimerService } from '../../../services/timer.service';
 
 function parsePurchaseDate(value: string | null): Date | null {
   if (!value) {
@@ -69,6 +72,7 @@ function isWithinRange(value: string | null, range: DateRangeFilter): boolean {
 export class Mainpage implements OnInit, OnDestroy {
   private readonly purchaseService = inject(PurchaseService);
   private readonly assignmentService = inject(AssignmentService);
+  private readonly timerService = inject(TimerService);
 
   readonly purchases = signal<Purchase[]>([]);
   readonly assignedPurchaseIds = signal<Set<number>>(new Set());
@@ -87,6 +91,22 @@ export class Mainpage implements OnInit, OnDestroy {
   readonly assignmentError = signal<string | null>(null);
   readonly assignmentMessage = signal<string | null>(null);
   private assignmentMessageTimeout?: ReturnType<typeof setTimeout>;
+  readonly remainingTime = toSignal(
+    this.timerService.elapsedSeconds$.pipe(
+      map(elapsedSeconds => {
+        const remainingSeconds = Math.max(0, (9 * 60 * 60) - elapsedSeconds);
+        const hours = Math.floor(remainingSeconds / 3600);
+        const minutes = Math.floor((remainingSeconds % 3600) / 60);
+        const seconds = remainingSeconds % 60;
+
+        return [hours, minutes, seconds]
+          .map(value => value.toString().padStart(2, '0'))
+          .join(':');
+      })
+    ),
+    { initialValue: '9:00:00' }
+  );
+
 
   showMessage(message: string): void {
     if (this.assignmentMessageTimeout !== undefined) {
@@ -104,6 +124,7 @@ export class Mainpage implements OnInit, OnDestroy {
     if (this.assignmentMessageTimeout !== undefined) {
       clearTimeout(this.assignmentMessageTimeout);
     }
+    this.timerService.stop();
   }
 
   readonly selectionResetToken = signal(0);
@@ -207,25 +228,41 @@ export class Mainpage implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
-    this.assignmentService.triggerAssignment().subscribe({
-      next: assignments => {
-        this.assignedPurchaseIds.set(
-          new Set(assignments.map(assignment => assignment.id))
-        );
-        this.loadPurchases();
-      },
-      error: error => {
-        console.error('Could not trigger purchase assignment.', error);
-        // Continue loading with the user's existing assignments if auto-assignment fails.
-        this.loadMyAssignments();
-        this.loadPurchases();
-      }
-    });
+    const shouldTriggerAssignment =
+      sessionStorage.getItem('triggerAutoAssignment') === 'true';
+
+      sessionStorage.removeItem('triggerAutoAssignment');
+
+    if (shouldTriggerAssignment) {
+      this.assignmentService.triggerAssignment().subscribe({
+        next: assignments => {
+          this.assignedPurchaseIds.set(
+            new Set(assignments.map(assignment => assignment.id))
+          );
+          this.loadPurchases();
+        },
+        error: error => {
+          console.error('Could not trigger purchase assignment.', error);
+          this.loadMyAssignments();
+          this.loadPurchases();
+        }
+      });
+    } else {
+      this.loadMyAssignments();
+      this.loadPurchases();
+    }
+
+    this.timerService.start();
   }
 
   private loadPurchases(): void {
     this.purchaseService.getPurchases().subscribe({
       next: purchases => {
+      // if(this.curre){
+
+      //   this.purchases.set(purchases);
+      //   this.isLoading.set(false);
+      // }
         this.purchases.set(purchases);
         this.isLoading.set(false);
       },
@@ -254,13 +291,12 @@ export class Mainpage implements OnInit, OnDestroy {
     this.assignmentError.set(null);
     this.assignmentMessage.set(null);
     this.isLoadingAssignableUsers.set(true);
-
+    
 
     this.assignmentService.getAssignableUsers().subscribe({
       next: users => {
         this.assignableUsers.set(users);
         this.isLoadingAssignableUsers.set(false);
-       
       },
       error: error => {
         console.error('Could not load users for purchase assignment.', error);
@@ -337,7 +373,7 @@ export class Mainpage implements OnInit, OnDestroy {
 
   onDateSelected(range: DateRangeFilter | null): void {
     this.dateRange.set(range);
-    if(!range){
+    if (!range) {
       return;
     }
   }

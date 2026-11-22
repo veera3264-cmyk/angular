@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Navbar } from './navbar/navbar';
 import { RouterOutlet } from '@angular/router';
 import { Mainpage } from './mainpage/mainpage';
 import { Footer } from './mainpage/footer/footer';
+
 
 @Component({
   selector: 'app-dashboard',
@@ -12,9 +13,9 @@ import { Footer } from './mainpage/footer/footer';
   styleUrl: './dashboard.css',
 })
 
-export class Dashboard {
-
-
-
+export class Dashboard{
 
 }
+
+
+

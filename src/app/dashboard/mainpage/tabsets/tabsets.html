@@ -121,7 +121,7 @@
         }
 
         @if (assignmentError()) {
-          <p role="alert">{{ assignmentError() }}</p>
+          <p class="assignment-error" role="alert">{{ assignmentError() }}</p>
         } @else if (!isLoadingAssignableUsers() && assignableUsers().length === 0) {
           <p>No users are available to assign. You can still unassign the selected purchases.</p>
         }

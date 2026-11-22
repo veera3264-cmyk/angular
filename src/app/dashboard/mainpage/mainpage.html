@@ -1,5 +1,8 @@
 <div class="mainpage">
-  <p class="date-note">Select a date range to filter by Purchase Date.</p>
+  <div class="d-flex flex-row">
+    <p class="date-note" style="margin-right: 10px;">Select a date range to filter by Purchase Date.</p>
+    <p class="date-note" style="margin-left: 70%;">timer : {{ remainingTime() }}</p>
+  </div>
 
   <app-datepicker
     [resetToken]="resetToken()"

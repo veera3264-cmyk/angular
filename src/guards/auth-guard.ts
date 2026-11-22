@@ -1,20 +1,15 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
+import { AuthService } from '../services/auth.service';
 import { catchError, map, of } from 'rxjs';
 
 export const authGuard: CanActivateFn = () => {
 
-  const http = inject(HttpClient);
+  const authService = inject(AuthService);
   const router = inject(Router);
 
   // Validate the cookie-backed session before activating the protected dashboard route.
-  return http.get(
-    'http://localhost:8080/auth/me',
-    {
-      withCredentials: true
-    }
-  ).pipe(
+  return authService.getCurrentUser().pipe(
     map(() => true),
     catchError(() =>
       of(router.createUrlTree(['/']))

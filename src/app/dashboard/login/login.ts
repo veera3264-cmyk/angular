@@ -102,11 +102,8 @@ export class Login {
 
         next: (result: any) => {
 
-          console.log(result.status);
-
-
-
           if (result.status === 'SUCCESS') {
+            sessionStorage.setItem('triggerAutoAssignment', 'true');
             this.idleService.startWatching();
             this.successMessage = result.message;
 

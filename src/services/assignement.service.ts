@@ -9,6 +9,7 @@ export interface AssignmentUser {
   id: number;
   username: string;
   email: string;
+  role: string;
 }
 
 @Injectable({

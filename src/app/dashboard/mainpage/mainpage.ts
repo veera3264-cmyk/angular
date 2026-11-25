@@ -14,6 +14,7 @@ import { Purchase } from '../../models/purchase.model';
 import { PurchaseStatus } from '../../models/purchaseStatus.model';
 import { PurchaseService } from '../../../services/purchase.service';
 import { AssignmentService, AssignmentUser } from '../../../services/assignement.service';
+import { AuthService } from '../../../services/auth.service';
 import { Datepicker } from './datepicker/datepicker';
 import { SearchCriteria } from './searchcreteria/searchcreteria';
 import { Tabsets } from './tabsets/tabsets';
@@ -72,10 +73,13 @@ function isWithinRange(value: string | null, range: DateRangeFilter): boolean {
 export class Mainpage implements OnInit, OnDestroy {
   private readonly purchaseService = inject(PurchaseService);
   private readonly assignmentService = inject(AssignmentService);
+  private readonly authService = inject(AuthService);
   private readonly timerService = inject(TimerService);
 
   readonly purchases = signal<Purchase[]>([]);
   readonly assignedPurchaseIds = signal<Set<number>>(new Set());
+  readonly currentUserRole = signal<string | null>(null);
+  readonly isAdmin = computed(() => normalizeRole(this.currentUserRole()) === 'admin');
   readonly isLoading = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly resetToken = signal(0);
@@ -140,10 +144,7 @@ export class Mainpage implements OnInit, OnDestroy {
 
     // Each selected purchase-date range is an additional constraint.
     return this.purchases().filter(purchase => {
-      if (
-        selectedStatus === 'deliveries' &&
-        !this.assignedPurchaseIds().has(purchase.id)
-      ) {
+      if (!this.isAdmin() && !this.assignedPurchaseIds().has(purchase.id)) {
         return false;
       }
 
@@ -231,38 +232,71 @@ export class Mainpage implements OnInit, OnDestroy {
     const shouldTriggerAssignment =
       sessionStorage.getItem('triggerAutoAssignment') === 'true';
 
-      sessionStorage.removeItem('triggerAutoAssignment');
+    sessionStorage.removeItem('triggerAutoAssignment');
+    this.timerService.start();
 
-    if (shouldTriggerAssignment) {
-      this.assignmentService.triggerAssignment().subscribe({
-        next: assignments => {
-          this.assignedPurchaseIds.set(
-            new Set(assignments.map(assignment => assignment.id))
-          );
-          this.loadPurchases();
-        },
-        error: error => {
-          console.error('Could not trigger purchase assignment.', error);
+    this.authService.getCurrentUser().subscribe({
+      next: user => {
+        const role = normalizeRole(user.role);
+        if (!role) {
+          this.loadError.set('Your user role could not be determined.');
+          this.isLoading.set(false);
+          return;
+        }
+
+        this.currentUserRole.set(role);
+        if (role === 'admin') {
+          this.loadAssignableUsers();
+        }
+
+        if (shouldTriggerAssignment) {
+          this.assignmentService.triggerAssignment().subscribe({
+            next: assignments => {
+              this.assignedPurchaseIds.set(
+                new Set(assignments.map(assignment => assignment.id))
+              );
+              console.log(this.assignedPurchaseIds());
+              this.loadPurchases();
+            },
+            error: error => {
+              console.error('Could not trigger purchase assignment.', error);
+              this.loadMyAssignments();
+              this.loadPurchases();
+            }
+          });
+        } else {
           this.loadMyAssignments();
           this.loadPurchases();
         }
-      });
-    } else {
-      this.loadMyAssignments();
-      this.loadPurchases();
-    }
+      },
+      error: error => {
+        console.error('Could not determine the current user role.', error);
+        this.loadError.set('Your user role could not be loaded. Please try again later.');
+        this.isLoading.set(false);
+      }
+    });
+  }
 
-    this.timerService.start();
+  private loadAssignableUsers(): void {
+    this.isLoadingAssignableUsers.set(true);
+    this.assignmentService.getAssignableUsers().subscribe({
+      next: users => {
+        this.assignableUsers.set(users);
+        this.isLoadingAssignableUsers.set(false);
+      },
+      error: error => {
+        console.error('Could not load users for purchase assignment.', error);
+        this.assignmentError.set(
+          error.error?.message ?? 'Users could not be loaded. Administrator access is required.'
+        );
+        this.isLoadingAssignableUsers.set(false);
+      }
+    });
   }
 
   private loadPurchases(): void {
     this.purchaseService.getPurchases().subscribe({
       next: purchases => {
-      // if(this.curre){
-
-      //   this.purchases.set(purchases);
-      //   this.isLoading.set(false);
-      // }
         this.purchases.set(purchases);
         this.isLoading.set(false);
       },
@@ -288,24 +322,7 @@ export class Mainpage implements OnInit, OnDestroy {
   }
 
   onAssignmentUsersRequested(): void {
-    this.assignmentError.set(null);
     this.assignmentMessage.set(null);
-    this.isLoadingAssignableUsers.set(true);
-    
-
-    this.assignmentService.getAssignableUsers().subscribe({
-      next: users => {
-        this.assignableUsers.set(users);
-        this.isLoadingAssignableUsers.set(false);
-      },
-      error: error => {
-        console.error('Could not load users for purchase assignment.', error);
-        this.assignmentError.set(
-          error.error?.message ?? 'Users could not be loaded. Administrator access is required.'
-        );
-        this.isLoadingAssignableUsers.set(false);
-      }
-    });
   }
 
   onAssignPurchases(targetUserId: number): void {
@@ -421,4 +438,8 @@ export class Mainpage implements OnInit, OnDestroy {
 
 function normalizePurchaseStatus(status: string | null | undefined): string {
   return (status ?? '').replace(/[\s_-]/g, '').toLowerCase();
+}
+
+function normalizeRole(role: string | null | undefined): string {
+  return (role ?? '').trim().replace(/^ROLE_/i, '').toLowerCase();
 }

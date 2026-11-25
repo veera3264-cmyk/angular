@@ -2,16 +2,25 @@ import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 
+import { AuthService } from '../../../services/auth.service';
 import { AssignmentService, AssignedPurchase } from '../../../services/assignement.service';
 import { PurchaseService } from '../../../services/purchase.service';
 import { Purchase } from '../../models/purchase.model';
 import { Mainpage } from './mainpage';
 
 describe('Mainpage', () => {
+  const provideCurrentUser = (role = 'ROLE_USER') => ({
+    provide: AuthService,
+    useValue: {
+      getCurrentUser: vi.fn(() => of({ email: 'user@example.com', role }))
+    }
+  });
+
   it('clears assignment messages after the timeout and restarts the timeout for newer messages', async () => {
     await TestBed.configureTestingModule({
       imports: [Mainpage],
       providers: [
+        provideCurrentUser(),
         { provide: PurchaseService, useValue: { getPurchases: vi.fn(() => of([])) } },
         { provide: AssignmentService, useValue: { triggerAssignment: vi.fn(() => of([])) } }
       ]
@@ -70,6 +79,7 @@ describe('Mainpage', () => {
     await TestBed.configureTestingModule({
       imports: [Mainpage],
       providers: [
+        provideCurrentUser(),
         { provide: PurchaseService, useValue: purchaseService },
         { provide: AssignmentService, useValue: assignmentService }
       ]
@@ -98,7 +108,8 @@ describe('Mainpage', () => {
     expect(mainpage.selectedStatus()).toBe('all');
   });
 
-  it('loads assignable users on request and displays failures', async () => {
+  it('loads assignable users for admins on page load and displays failures', async () => {
+    sessionStorage.setItem('triggerAutoAssignment', 'true');
     const assignmentService = {
       triggerAssignment: vi.fn(() => of([])),
       getMyAssignments: vi.fn(() => of([])),
@@ -112,6 +123,7 @@ describe('Mainpage', () => {
     await TestBed.configureTestingModule({
       imports: [Mainpage],
       providers: [
+        provideCurrentUser('admin'),
         { provide: PurchaseService, useValue: { getPurchases: vi.fn(() => of([])) } },
         { provide: AssignmentService, useValue: assignmentService }
       ]
@@ -122,14 +134,121 @@ describe('Mainpage', () => {
     const fixture = TestBed.createComponent(Mainpage);
     fixture.detectChanges();
 
-    expect(assignmentService.getAssignableUsers).not.toHaveBeenCalled();
-
     const mainpage = fixture.componentInstance;
     mainpage.onAssignmentUsersRequested();
 
+    expect(assignmentService.triggerAssignment).toHaveBeenCalledOnce();
     expect(assignmentService.getAssignableUsers).toHaveBeenCalledOnce();
     expect(mainpage.assignmentError()).toBe('Administrator access is required.');
     expect(mainpage.isLoadingAssignableUsers()).toBe(false);
+
+    fixture.destroy();
+  });
+
+  it('shows only assigned purchases for regular users across status tabs', async () => {
+    const assignedPurchase: Purchase = {
+      id: 42,
+      locationId: 1,
+      organization: 'Example',
+      purchaseDate: '2026-01-01',
+      purchaseAmount: null,
+      invoiceDate: null,
+      invoiceAmount: null,
+      vendor: 'Assigned Vendor',
+      payment: 'Card',
+      invoice: null,
+      comments: null,
+      createdOn: null,
+      aging: null,
+      possibleDuplicate: null,
+      status: 'pending'
+    };
+    const unassignedPurchase: Purchase = {
+      ...assignedPurchase,
+      id: 43,
+      vendor: 'Unassigned Vendor'
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [Mainpage],
+      providers: [
+        provideCurrentUser('ROLE_USER'),
+        { provide: PurchaseService, useValue: { getPurchases: vi.fn(() => of([assignedPurchase, unassignedPurchase])) } },
+        {
+          provide: AssignmentService,
+          useValue: {
+            getMyAssignments: vi.fn(() => of([{ id: assignedPurchase.id }])),
+            triggerAssignment: vi.fn(() => of([]))
+          }
+        }
+      ]
+    })
+      .overrideComponent(Mainpage, { set: { imports: [], template: '' } })
+      .compileComponents();
+
+    const fixture = TestBed.createComponent(Mainpage);
+    fixture.detectChanges();
+
+    const mainpage = fixture.componentInstance;
+    mainpage.onStatusChanged('all');
+
+    expect(mainpage.currentUserRole()).toBe('user');
+    expect(mainpage.filteredPurchases().map(purchase => purchase.id)).toEqual([42]);
+
+    fixture.destroy();
+  });
+
+  it('shows all purchases for admins, including unassigned purchases', async () => {
+    const assignedPurchase: Purchase = {
+      id: 42,
+      locationId: 1,
+      organization: 'Example',
+      purchaseDate: '2026-01-01',
+      purchaseAmount: null,
+      invoiceDate: null,
+      invoiceAmount: null,
+      vendor: 'Assigned Vendor',
+      payment: 'Card',
+      invoice: null,
+      comments: null,
+      createdOn: null,
+      aging: null,
+      possibleDuplicate: null,
+      status: 'pending'
+    };
+    const unassignedPurchase: Purchase = {
+      ...assignedPurchase,
+      id: 43,
+      vendor: 'Unassigned Vendor'
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [Mainpage],
+      providers: [
+        provideCurrentUser('admin'),
+        { provide: PurchaseService, useValue: { getPurchases: vi.fn(() => of([assignedPurchase, unassignedPurchase])) } },
+        {
+          provide: AssignmentService,
+          useValue: {
+            getAssignableUsers: vi.fn(() => of([])),
+            getMyAssignments: vi.fn(() => of([])),
+            triggerAssignment: vi.fn(() => of([]))
+          }
+        }
+      ]
+    })
+      .overrideComponent(Mainpage, { set: { imports: [], template: '' } })
+      .compileComponents();
+
+    const fixture = TestBed.createComponent(Mainpage);
+    fixture.detectChanges();
+
+    const mainpage = fixture.componentInstance;
+    mainpage.onStatusChanged('all');
+
+    expect(mainpage.currentUserRole()).toBe('admin');
+    expect(mainpage.filteredPurchases().map(purchase => purchase.id)).toEqual([42, 43]);
+    expect(TestBed.inject(AssignmentService).triggerAssignment).not.toHaveBeenCalled();
 
     fixture.destroy();
   });
@@ -165,6 +284,7 @@ describe('Mainpage', () => {
     await TestBed.configureTestingModule({
       imports: [Mainpage],
       providers: [
+        provideCurrentUser(),
         { provide: PurchaseService, useValue: purchaseService },
         { provide: AssignmentService, useValue: assignmentService }
       ]
@@ -220,6 +340,7 @@ describe('Mainpage', () => {
     await TestBed.configureTestingModule({
       imports: [Mainpage],
       providers: [
+        provideCurrentUser(),
         { provide: PurchaseService, useValue: purchaseService },
         { provide: AssignmentService, useValue: assignmentService }
       ]

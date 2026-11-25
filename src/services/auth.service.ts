@@ -13,13 +13,18 @@ export interface LoginResponse {
   email: string;
 }
 
+export interface CurrentUser {
+  email: string;
+  role: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
 
   private http = inject(HttpClient);
-  private currentUserRequest$: Observable<any> | null = null;
+  private currentUserRequest$: Observable<CurrentUser> | null = null;
 
   private readonly apiUrl = 'http://localhost:8080/auth';
 
@@ -32,9 +37,9 @@ export class AuthService {
       }
     );
   }
-  getCurrentUser() {
+  getCurrentUser(): Observable<CurrentUser> {
     if (this.currentUserRequest$ === null) {
-      this.currentUserRequest$ = this.http.get<any>(
+      this.currentUserRequest$ = this.http.get<CurrentUser>(
         `${this.apiUrl}/me`,
         {
           withCredentials: true

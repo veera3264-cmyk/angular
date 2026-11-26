@@ -357,6 +357,33 @@ export class Mainpage implements OnInit, OnDestroy {
     });
   }
 
+  onAssignSinglePurchase(request: { purchaseId: number; targetUserId: number }): void {
+    if (!this.isAdmin() || this.isAssigningPurchases()) {
+      return;
+    }
+
+    this.assignmentError.set(null);
+    this.assignmentMessage.set(null);
+    this.isAssigningPurchases.set(true);
+
+    this.assignmentService.assignPurchases(
+      [request.purchaseId],
+      request.targetUserId
+    ).subscribe({
+      next: () => {
+        this.showMessage('Assigned 1 purchase.');
+        this.isAssigningPurchases.set(false);
+      },
+      error: error => {
+        console.error('Could not assign purchase to the selected user.', error);
+        this.assignmentError.set(
+          error.error?.message ?? 'Purchase could not be assigned to the selected user.'
+        );
+        this.isAssigningPurchases.set(false);
+      }
+    });
+  }
+
   onUnassignPurchases(): void {
     const purchaseIds = this.selectedPurchaseIds();
     if (purchaseIds.length === 0 || this.isAssigningPurchases()) {

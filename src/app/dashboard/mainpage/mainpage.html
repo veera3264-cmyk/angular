@@ -34,16 +34,23 @@
   } @else if (loadError()) {
     <p role="alert">{{ loadError() }}</p>
   } @else {
+    @if (assignmentError()) {
+      <p class="assignment-error" role="alert">{{ assignmentError() }}</p>
+    }
     <app-table
       [resetToken]="resetToken()"
       [selectionResetToken]="selectionResetToken()"
       [status]="selectedStatus()"
       [allPurchases]="purchases()"
       [purchases]="filteredPurchases()"
+      [assignableUsers]="assignableUsers()"
+      [isAdmin]="isAdmin()"
+      [isLoadingAssignableUsers]="isLoadingAssignableUsers()"
+      [isAssigningPurchases]="isAssigningPurchases()"
       (filtersChanged)="onTableFiltersChanged($event)"
       (selectedPurchaseIdsChanged)="onSelectedPurchaseIdsChanged($event)"
       (selectedPurchaseCountChanged)="onSelectedPurchaseCountChanged($event)"
-      (assignableUsers)="assignableUsers()"
+      (assignPurchaseRequested)="onAssignSinglePurchase($event)"
       [assignedPurchaseIds]="assignedPurchaseIds()">
       
       

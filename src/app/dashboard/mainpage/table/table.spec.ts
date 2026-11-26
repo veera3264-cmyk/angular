@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { AssignmentUser } from '../../../../services/assignement.service';
 import { Purchase } from '../../../models/purchase.model';
 import { Table } from './table';
 
@@ -89,5 +90,62 @@ describe('Table order action', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.order-button')).toBeNull();
+  });
+});
+
+describe('Table user assignment', () => {
+  it('shows an admin-only dropdown and emits the selected user for that row', async () => {
+    const purchase: Purchase = {
+      id: 42,
+      locationId: 1,
+      organization: 'Example',
+      purchaseDate: '2026-01-01',
+      purchaseAmount: null,
+      invoiceDate: null,
+      invoiceAmount: null,
+      vendor: 'Example Vendor',
+      payment: 'Card',
+      invoice: null,
+      comments: null,
+      createdOn: null,
+      aging: null,
+      possibleDuplicate: null,
+      status: 'pending'
+    };
+    const user: AssignmentUser = {
+      id: 7,
+      username: 'Target User',
+      email: 'target@example.com',
+      role: 'ROLE_USER'
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [Table]
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(Table);
+    fixture.componentRef.setInput('purchases', [purchase]);
+    fixture.componentRef.setInput('isAdmin', true);
+    fixture.componentRef.setInput('assignableUsers', [user]);
+    fixture.detectChanges();
+
+    const assignmentRequests: Array<{ purchaseId: number; targetUserId: number }> = [];
+    fixture.componentInstance.assignPurchaseRequested.subscribe(
+      request => assignmentRequests.push(request)
+    );
+
+    const dropdown = fixture.nativeElement.querySelector(
+      'select[aria-label="Assign purchase 42 to a user"]'
+    ) as HTMLSelectElement;
+    dropdown.value = String(user.id);
+    dropdown.dispatchEvent(new Event('change', { bubbles: true }));
+
+    expect(assignmentRequests).toEqual([{ purchaseId: 42, targetUserId: 7 }]);
+
+    fixture.componentRef.setInput('isAdmin', false);
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('select[aria-label="Assign purchase 42 to a user"]')
+    ).toBeNull();
   });
 });

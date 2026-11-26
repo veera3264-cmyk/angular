@@ -16,6 +16,7 @@ import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 
 import { AgingFilter, InvoiceFilter, TableFilters } from '../purchase-filters.model';
+import { AssignmentUser } from '../../../../services/assignement.service';
 import { Purchase } from '../../../models/purchase.model';
 import { PurchaseStatus } from '../../../models/purchaseStatus.model';
 
@@ -40,6 +41,11 @@ export class Table implements AfterViewInit {
   readonly filtersChanged = output<TableFilters>();
   readonly selectedPurchaseIdsChanged = output<number[]>();
   readonly selectedPurchaseCountChanged = output<number>();
+  readonly assignPurchaseRequested = output<{ purchaseId: number; targetUserId: number }>();
+  readonly assignableUsers = input<AssignmentUser[]>([]);
+  readonly isAdmin = input(false);
+  readonly isLoadingAssignableUsers = input(false);
+  readonly isAssigningPurchases = input(false);
   readonly assignedPurchaseIds = input<ReadonlySet<number>>(new Set<number>());
 
   readonly selectedPurchaseIds = signal<Set<number>>(new Set());
@@ -57,8 +63,27 @@ export class Table implements AfterViewInit {
 
     return selectedCount > 0 && selectedCount < visiblePurchases.length;
   });
-  readonly displayedColumns = computed(() => ['select', ...this.purchaseColumns]);
-  readonly filterColumns = computed(() => ['filterSelect', ...this.purchaseFilterColumns]);
+  readonly displayedColumns = computed(() => {
+    let columns = [...this.purchaseColumns];
+    if(this.isAdmin()) {
+      columns = ['select',...this.purchaseColumns];
+      if(this.status() === 'deliveries' || this.status() === 'all' || this.status() === 'pending'  || this.status() === 'ineligible') {
+      columns.push('Action');
+    }
+    }
+
+    return columns;
+  });
+  readonly filterColumns = computed(() => {
+    let columns = [...this.purchaseFilterColumns];
+    if(this.isAdmin()) {
+      columns = ['filterSelect',...this.purchaseFilterColumns]
+      if(this.status() === 'deliveries'  || this.status() === 'all' || this.status() === 'pending'  || this.status() === 'ineligible') {
+      columns.push('filterAction');
+    }
+    }
+    return columns;
+  });
 
   readonly groups = computed(() => this.uniqueValues(
     this.allPurchases().map(purchase => purchase.organization)
@@ -74,6 +99,7 @@ export class Table implements AfterViewInit {
   readonly selectedAging = signal<AgingFilter>(null);
 
   private readonly purchaseColumns = [
+    
     'Groups',
     'Location',
     'PurchaseDate',
@@ -89,7 +115,7 @@ export class Table implements AfterViewInit {
     'UpdatedOn',
     'PossibleDuplicates',
     'Aging',
-    'Action'
+ 
   ];
 
   private readonly purchaseFilterColumns = [
@@ -108,7 +134,6 @@ export class Table implements AfterViewInit {
     'filterUpdatedOn',
     'filterPossibleDuplicates',
     'filterAging',
-    'filterAction'
   ];
 
   readonly dataSource = new MatTableDataSource<Purchase>([]);
@@ -119,10 +144,12 @@ export class Table implements AfterViewInit {
   private lastResetToken = 0;
 
   constructor() {
+   
     effect(() => {
       this.dataSource.data = this.purchases();
       this.paginator?.firstPage();
     });
+
 
     effect(() => {
       const visibleIds = new Set(this.purchases().map(purchase => purchase.id));
@@ -222,6 +249,20 @@ export class Table implements AfterViewInit {
       }
     }
     this.updateSelectedPurchaseIds(selectedIds);
+  }
+
+  onAssignUserChange(purchaseId: number, event: Event): void {
+    if (!(event.target instanceof HTMLSelectElement)) {
+      return;
+    }
+
+    const targetUserId = Number(event.target.value);
+    event.target.value = '';
+    if (!Number.isSafeInteger(targetUserId) || targetUserId <= 0) {
+      return;
+    }
+
+    this.assignPurchaseRequested.emit({ purchaseId, targetUserId });
   }
 
   private updateSelectedPurchaseIds(selectedIds: Set<number>): void {

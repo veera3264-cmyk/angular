@@ -9,7 +9,7 @@
 <div class="divider-container">
   <div class="title-actions">
     <h4 class="toolbar-title">{{ title }}</h4>
-    @if (selectedPurchaseCount() > 0) {
+    @if (selectedPurchaseCount() > 0 && currentUserRole() === 'admin') {
       <div class="selection-actions">
         <button
           type="button"

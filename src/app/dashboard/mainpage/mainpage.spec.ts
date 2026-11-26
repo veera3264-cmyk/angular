@@ -253,6 +253,39 @@ describe('Mainpage', () => {
     fixture.destroy();
   });
 
+  it('assigns a single purchase to the selected user', async () => {
+    sessionStorage.removeItem('triggerAutoAssignment');
+    const assignmentService = {
+      getAssignableUsers: vi.fn(() => of([])),
+      getMyAssignments: vi.fn(() => of([])),
+      triggerAssignment: vi.fn(() => of([])),
+      assignPurchases: vi.fn(() => of([{ id: 42 }]))
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [Mainpage],
+      providers: [
+        provideCurrentUser('admin'),
+        { provide: PurchaseService, useValue: { getPurchases: vi.fn(() => of([])) } },
+        { provide: AssignmentService, useValue: assignmentService }
+      ]
+    })
+      .overrideComponent(Mainpage, { set: { imports: [], template: '' } })
+      .compileComponents();
+
+    const fixture = TestBed.createComponent(Mainpage);
+    fixture.detectChanges();
+
+    const mainpage = fixture.componentInstance;
+    mainpage.onAssignSinglePurchase({ purchaseId: 42, targetUserId: 7 });
+
+    expect(assignmentService.assignPurchases).toHaveBeenCalledWith([42], 7);
+    expect(mainpage.assignmentMessage()).toBe('Assigned 1 purchase.');
+    expect(mainpage.isAssigningPurchases()).toBe(false);
+
+    fixture.destroy();
+  });
+
   it('assigns selected purchases to the chosen user and clears the selection', async () => {
     const assignedPurchase: Purchase = {
       id: 42,

@@ -163,6 +163,17 @@
   width: 65px;
 }
 
+.mat-column-user,
+.mat-column-filterUser {
+  width: 135px;
+}
+
+.mat-column-user select {
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+}
+
 .mat-column-UpdatedOn,
 .mat-column-filterUpdatedOn {
   width: 90px;

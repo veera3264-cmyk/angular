@@ -48,6 +48,7 @@ export class Tabsets {
   readonly resetToken = input(0);
   readonly selectedPurchaseCount = input(0);
   readonly assignableUsers = input<AssignmentUser[]>([]);
+  readonly currentUserRole = input<string | null>(null);
   readonly isLoadingAssignableUsers = input(false);
   readonly isAssigningPurchases = input(false);
   readonly assignmentError = input<string | null>(null);
@@ -99,6 +100,8 @@ export class Tabsets {
 ];
 
   constructor() {
+
+    
     effect(() => {
       const resetToken = this.resetToken();
 

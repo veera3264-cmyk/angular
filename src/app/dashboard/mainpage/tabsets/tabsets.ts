@@ -15,7 +15,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
 import { PurchaseStatus } from '../../../models/purchaseStatus.model';
-import { AssignmentUser } from '../../../../services/assignement.service';
+import { Purchase } from '../../../models/purchase.model';
+import { AssignmentService, AssignmentUser } from '../../../../services/assignement.service';
 
 interface Complexity {
   value: string;
@@ -53,7 +54,7 @@ export class Tabsets {
   readonly isAssigningPurchases = input(false);
   readonly assignmentError = input<string | null>(null);
   readonly assignmentMessage = input<string | null>(null);
-
+  readonly purchases = signal<Purchase[]>([]);
   readonly possibleDuplicatesChanged = output<boolean>();
   readonly statusChanged = output<PurchaseStatus>();
   readonly assignmentUsersRequested = output<void>();
@@ -62,7 +63,7 @@ export class Tabsets {
 
   readonly showPossibleDuplicates = signal(false);
   readonly actionModal = signal<'assign' | 'rescan' | null>(null);
-  readonly selectedAssignmentUserId = signal<number | 'UNASSIGN' | null>(null);
+  readonly selectedAssignmentUserId = signal<number | 'UNASSIGN' |  null>(null);
   readonly selectedStatus = signal<PurchaseStatus>('deliveries');
   readonly selectedTabIndex = signal(2);
 
@@ -99,7 +100,13 @@ export class Tabsets {
 
 ];
 
-  constructor() {
+
+
+  
+
+  constructor(
+    private assignmentService: AssignmentService
+  ) {
 
     
     effect(() => {
@@ -182,6 +189,11 @@ export class Tabsets {
 
     this.assignRequested.emit(userId);
   }
+
+
+
+
+ 
 
   onAddPurchase(): void {
     // Add purchase logic

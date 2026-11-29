@@ -83,4 +83,12 @@ export class AssignmentService {
       { withCredentials: true }
     );
   }
+  completePurchase(purchaseId: number):Observable<void>{
+    return this.http.post<void>(
+      `${this.apiUrl}/completePurchase`,
+      {},
+      { withCredentials: true }
+    )
+  }
+
 }

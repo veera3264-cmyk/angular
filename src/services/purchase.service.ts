@@ -21,7 +21,9 @@ export class PurchaseService {
       purchaseData 
     );
   }
-  getPurchases(): Observable<Purchase[]> {
-    return this.http.get<Purchase[]>(this.purchaseUrl);
+  getPurchases(status:string): Observable<Purchase[]> {
+    return this.http.get<Purchase[]>(this.purchaseUrl,{
+      params: { status }
+    });
   }
 }

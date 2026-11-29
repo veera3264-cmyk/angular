@@ -21,6 +21,7 @@ import { Tabsets } from './tabsets/tabsets';
 import { Table } from './table/table';
 import { TimerService } from '../../../services/timer.service';
 
+
 function parsePurchaseDate(value: string | null): Date | null {
   if (!value) {
     return null;
@@ -86,7 +87,7 @@ export class Mainpage implements OnInit, OnDestroy {
   readonly dateRange = signal<DateRangeFilter | null>(null);
   readonly searchFilters = signal<SearchCriteriaFilters>(EMPTY_SEARCH_CRITERIA_FILTERS);
   readonly tableFilters = signal<TableFilters>(EMPTY_TABLE_FILTERS);
-  readonly selectedStatus = signal<PurchaseStatus>('deliveries');
+  readonly selectedStatus = signal<PurchaseStatus>('all');
   readonly selectedPurchaseCount = signal(0);
   readonly selectedPurchaseIds = signal<number[]>([]);
   readonly assignableUsers = signal<AssignmentUser[]>([]);
@@ -144,7 +145,7 @@ export class Mainpage implements OnInit, OnDestroy {
 
     // Each selected purchase-date range is an additional constraint.
     return this.purchases().filter(purchase => {
-      if (!this.isAdmin() && !this.assignedPurchaseIds().has(purchase.id)) {
+      if (!this.isAdmin() && selectedStatus === 'deliveries' && !this.assignedPurchaseIds().has(purchase.id)) {
         return false;
       }
 
@@ -245,6 +246,7 @@ export class Mainpage implements OnInit, OnDestroy {
         }
 
         this.currentUserRole.set(role);
+        console.log(this.currentUserRole());
         if (role === 'admin') {
           this.loadAssignableUsers();
         }
@@ -255,18 +257,17 @@ export class Mainpage implements OnInit, OnDestroy {
               this.assignedPurchaseIds.set(
                 new Set(assignments.map(assignment => assignment.id))
               );
-              console.log(this.assignedPurchaseIds());
-              this.loadPurchases();
+              this.loadPurchases(this.selectedStatus());
             },
             error: error => {
               console.error('Could not trigger purchase assignment.', error);
               this.loadMyAssignments();
-              this.loadPurchases();
+              this.loadPurchases(this.selectedStatus());
             }
           });
         } else {
           this.loadMyAssignments();
-          this.loadPurchases();
+          this.loadPurchases(this.selectedStatus());
         }
       },
       error: error => {
@@ -294,8 +295,8 @@ export class Mainpage implements OnInit, OnDestroy {
     });
   }
 
-  private loadPurchases(): void {
-    this.purchaseService.getPurchases().subscribe({
+  private loadPurchases(status: PurchaseStatus): void {
+    this.purchaseService.getPurchases(status).subscribe({
       next: purchases => {
         this.purchases.set(purchases);
         this.isLoading.set(false);
@@ -413,6 +414,32 @@ export class Mainpage implements OnInit, OnDestroy {
         this.isAssigningPurchases.set(false);
       }
     });
+  }
+
+  onCompletePurchase(purchaseId: number): void {
+    this.assignmentService.completePurchase(purchaseId)
+      .subscribe({
+        next: completedPurchase => {
+          this.loadMyAssignments();
+          this.loadPurchases(this.selectedStatus());
+
+
+          // refresh assignments
+          this.loadMyAssignments();
+
+          // refresh current tab
+          this.loadPurchases(this.selectedStatus());
+
+        },
+        error: error => {
+          console.error('Could not complete purchase.', error);
+
+          this.assignmentError.set(
+            error.error?.message ??
+            'Purchase could not be completed.'
+          );
+        }
+      });
   }
 
   onDateSelected(range: DateRangeFilter | null): void {

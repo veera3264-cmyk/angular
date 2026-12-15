@@ -22,6 +22,7 @@ import { Table } from './table/table';
 import { TimerService } from '../../../services/timer.service';
 
 
+
 function parsePurchaseDate(value: string | null): Date | null {
   if (!value) {
     return null;
@@ -87,7 +88,7 @@ export class Mainpage implements OnInit, OnDestroy {
   readonly dateRange = signal<DateRangeFilter | null>(null);
   readonly searchFilters = signal<SearchCriteriaFilters>(EMPTY_SEARCH_CRITERIA_FILTERS);
   readonly tableFilters = signal<TableFilters>(EMPTY_TABLE_FILTERS);
-  readonly selectedStatus = signal<PurchaseStatus>('all');
+  readonly selectedStatus = signal<PurchaseStatus>('deliveries');
   readonly selectedPurchaseCount = signal(0);
   readonly selectedPurchaseIds = signal<number[]>([]);
   readonly assignableUsers = signal<AssignmentUser[]>([]);
@@ -145,8 +146,11 @@ export class Mainpage implements OnInit, OnDestroy {
 
     // Each selected purchase-date range is an additional constraint.
     return this.purchases().filter(purchase => {
-      if (!this.isAdmin() && selectedStatus === 'deliveries' && !this.assignedPurchaseIds().has(purchase.id)) {
-        return false;
+      if (!this.isAdmin()) {
+        const isAssigned = this.assignedPurchaseIds().has(purchase.id);
+        if (selectedStatus === 'deliveries' ? !isAssigned : isAssigned) {
+          return false;
+        }
       }
 
       if (
@@ -257,17 +261,17 @@ export class Mainpage implements OnInit, OnDestroy {
               this.assignedPurchaseIds.set(
                 new Set(assignments.map(assignment => assignment.id))
               );
-              this.loadPurchases(this.selectedStatus());
+              this.loadPurchases('all');
             },
             error: error => {
               console.error('Could not trigger purchase assignment.', error);
               this.loadMyAssignments();
-              this.loadPurchases(this.selectedStatus());
+              this.loadPurchases('all');
             }
           });
         } else {
           this.loadMyAssignments();
-          this.loadPurchases(this.selectedStatus());
+          this.loadPurchases('deliveries');
         }
       },
       error: error => {

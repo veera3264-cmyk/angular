@@ -145,7 +145,7 @@ describe('Mainpage', () => {
     fixture.destroy();
   });
 
-  it('shows only assigned purchases for regular users across status tabs', async () => {
+  it('shows assigned purchases only in the deliveries tab for regular users', async () => {
     const assignedPurchase: Purchase = {
       id: 42,
       locationId: 1,
@@ -161,23 +161,32 @@ describe('Mainpage', () => {
       createdOn: null,
       aging: null,
       possibleDuplicate: null,
+      status: 'deliveries'
+    };
+    const assignedPendingPurchase: Purchase = {
+      ...assignedPurchase,
+      id: 44,
       status: 'pending'
     };
     const unassignedPurchase: Purchase = {
       ...assignedPurchase,
       id: 43,
-      vendor: 'Unassigned Vendor'
+      vendor: 'Unassigned Vendor',
+      status: 'pending'
     };
 
     await TestBed.configureTestingModule({
       imports: [Mainpage],
       providers: [
         provideCurrentUser('ROLE_USER'),
-        { provide: PurchaseService, useValue: { getPurchases: vi.fn(() => of([assignedPurchase, unassignedPurchase])) } },
+        { provide: PurchaseService, useValue: { getPurchases: vi.fn(() => of([assignedPurchase, assignedPendingPurchase, unassignedPurchase])) } },
         {
           provide: AssignmentService,
           useValue: {
-            getMyAssignments: vi.fn(() => of([{ id: assignedPurchase.id }])),
+            getMyAssignments: vi.fn(() => of([
+              { id: assignedPurchase.id },
+              { id: assignedPendingPurchase.id }
+            ])),
             triggerAssignment: vi.fn(() => of([]))
           }
         }
@@ -190,10 +199,16 @@ describe('Mainpage', () => {
     fixture.detectChanges();
 
     const mainpage = fixture.componentInstance;
-    mainpage.onStatusChanged('all');
 
     expect(mainpage.currentUserRole()).toBe('user');
+    expect(mainpage.selectedStatus()).toBe('deliveries');
     expect(mainpage.filteredPurchases().map(purchase => purchase.id)).toEqual([42]);
+
+    mainpage.onStatusChanged('all');
+    expect(mainpage.filteredPurchases().map(purchase => purchase.id)).toEqual([43]);
+
+    mainpage.onStatusChanged('pending');
+    expect(mainpage.filteredPurchases().map(purchase => purchase.id)).toEqual([43]);
 
     fixture.destroy();
   });

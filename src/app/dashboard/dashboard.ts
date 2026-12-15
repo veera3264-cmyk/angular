@@ -15,6 +15,7 @@ import { IdleTimeoutService } from '../../services/idle-timeout.service';
 })
 
 export class Dashboard implements OnInit, OnDestroy {
+  readonly isLoading: boolean = false;
   private readonly idleService = inject(IdleTimeoutService);
 
   ngOnInit(): void {

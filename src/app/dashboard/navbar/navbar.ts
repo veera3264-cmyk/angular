@@ -34,7 +34,7 @@ export class Navbar {
     this.authService.getCurrentUser()
       .subscribe({
         next: (response) => {
-          console.log(response);
+  
           this.EmailId.set(response.email);
 
          

@@ -250,7 +250,7 @@ export class Mainpage implements OnInit, OnDestroy {
         }
 
         this.currentUserRole.set(role);
-        console.log(this.currentUserRole());
+       
         if (role === 'admin') {
           this.loadAssignableUsers();
         }

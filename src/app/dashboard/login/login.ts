@@ -83,7 +83,7 @@ export class Login {
       password: this.Password
     };
 
-    const minimumLoaderDuration = 500;
+    const minimumLoaderDuration = 1000;
     const loadingStartedAt = Date.now();
     // Avoid a flash of the loading state when the login request returns immediately.
     const finishAfterMinimumLoading = (action: () => void): void => {
@@ -109,12 +109,10 @@ export class Login {
 
             finishAfterMinimumLoading(() => {
 
-              console.log('Before Navigation');
+              
 
               this.router.navigate(['/dashboard'])
                 .then(result => {
-                  console.log('Navigation Result:', result);
-                  console.log('Current URL:', this.router.url);
                 })
                 .catch(err => {
                   console.error('Navigation Error:', 'Credentials are invalid or server error occurred', err);

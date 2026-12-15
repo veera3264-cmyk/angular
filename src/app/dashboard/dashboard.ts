@@ -1,8 +1,9 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Navbar } from './navbar/navbar';
 import { RouterOutlet } from '@angular/router';
 import { Mainpage } from './mainpage/mainpage';
 import { Footer } from './mainpage/footer/footer';
+import { IdleTimeoutService } from '../../services/idle-timeout.service';
 
 
 @Component({
@@ -13,8 +14,16 @@ import { Footer } from './mainpage/footer/footer';
   styleUrl: './dashboard.css',
 })
 
-export class Dashboard{
+export class Dashboard implements OnInit, OnDestroy {
+  private readonly idleService = inject(IdleTimeoutService);
 
+  ngOnInit(): void {
+    this.idleService.startWatching();
+  }
+
+  ngOnDestroy(): void {
+    this.idleService.stopWatching();
+  }
 }
 
 

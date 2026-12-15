@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatSelectModule } from '@angular/material/select';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -17,7 +18,8 @@ import { Location } from '../../../models/location.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
-    MatSelectModule,
+    MatAutocompleteModule,
+    MatInputModule,
     MatFormFieldModule,
     MatDatepickerModule
   ],
@@ -31,8 +33,21 @@ export class SearchCriteria implements OnInit {
   readonly filtersChanged = output<SearchCriteriaFilters>();
   readonly clearAllRequested = output<void>();
   readonly locations = signal<Location[]>([]);
+  readonly locationSearch = signal('');
   readonly locationError = signal<string | null>(null);
   readonly selectedLocation = signal<string | null>(null);
+  readonly filteredLocations = computed(() => {
+    const query = this.locationSearch().trim().toLowerCase();
+    if (!query) {
+      return this.locations();
+    }
+
+    return this.locations().filter(location =>
+      `${location.locationId} ${location.locationName}`.toLowerCase().includes(query)
+    );
+  });
+  readonly displayLocation = (location: Location | null): string =>
+    location ? `${location.locationId} - ${location.locationName}` : '';
   readonly purchaseStartDate = signal<Date | null>(null);
   readonly purchaseEndDate = signal<Date | null>(null);
   readonly invoiceStartDate = signal<Date | null>(null);
@@ -64,6 +79,7 @@ export class SearchCriteria implements OnInit {
 
   onClear(): void {
     this.selectedLocation.set(null);
+    this.locationSearch.set('');
     this.purchaseStartDate.set(null);
     this.purchaseEndDate.set(null);
     this.invoiceStartDate.set(null);
@@ -74,6 +90,19 @@ export class SearchCriteria implements OnInit {
   clearLocation(event: MouseEvent): void {
     event.stopPropagation();
     this.selectedLocation.set(null);
+    this.locationSearch.set('');
+    this.emitFilters();
+  }
+
+  onLocationSearchChange(query: string): void {
+    this.locationSearch.set(query);
+    this.selectedLocation.set(null);
+    this.emitFilters();
+  }
+
+  onLocationSelected(location: Location): void {
+    this.selectedLocation.set(location.locationId.toString());
+    this.locationSearch.set(this.displayLocation(location));
     this.emitFilters();
   }
 

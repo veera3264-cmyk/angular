@@ -49,6 +49,8 @@ export class Navbar {
       });
   }
   onLogout(): void {
+    this.idleService.stopWatching();
+
     // this.authService.logout().subscribe({
     //   next: () => {
     //     this.idleService.stopWatching();

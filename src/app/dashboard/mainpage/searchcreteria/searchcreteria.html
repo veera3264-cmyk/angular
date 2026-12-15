@@ -11,10 +11,7 @@
                 appearance="outline"
                 subscriptSizing="dynamic">
 
-                <mat-label>
-                    Select Location Or Location Name
-                </mat-label>
-                  @if (selectedLocation() !== null) {
+                @if (locationSearch() !== '') {
 
                     <button
                         matSuffix
@@ -28,26 +25,33 @@
                     </button>
 
                 }
-                <mat-select
-                    [ngModel]="selectedLocation()"
-                    (ngModelChange)="selectedLocation.set($event); emitFilters()">
+                <input
+                    matInput
+                    #locationInput
+                    [value]="locationSearch()"
+                    (input)="onLocationSearchChange(locationInput.value)"
+                    [matAutocomplete]="locationAutocomplete"
+                    placeholder="Search by location ID or name"
+                    aria-label="Search locations by ID or name">
 
-                    @for (location of locations(); track location.locationId) {
+                <mat-autocomplete
+                    #locationAutocomplete="matAutocomplete"
+                    [displayWith]="displayLocation"
+                    (optionSelected)="onLocationSelected($event.option.value)">
 
-                        <mat-option
-                            [value]="location.locationId.toString()">
+                    @for (location of filteredLocations(); track location.locationId) {
 
-                            {{ location.locationId }}
-                            -
-                            {{ location.locationName }}
-
+                        <mat-option [value]="location">
+                            {{ location.locationId }} - {{ location.locationName }}
                         </mat-option>
+
+                    } @empty {
+
+                        <mat-option disabled>No matching locations</mat-option>
 
                     }
 
-                </mat-select>
-
-              
+                </mat-autocomplete>
 
             </mat-form-field>
 

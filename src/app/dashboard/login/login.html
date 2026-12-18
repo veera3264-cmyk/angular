@@ -1,94 +1,150 @@
-<body>
-    <app-loader />
-   
-     @if (currentStep === 'login') {
-    <div class="login">
-        <div class="logoimage">
-            <img src="assets/logo.jfif" alt="">
+@if (isLoading) {
+  <main class="loading-screen" role="status" aria-label="Loading">
+    <div class="penny-loader-wrapper">
+      <div class="loader-stage">
+        <div class="security-pulse"></div>
+        <svg class="shield-coin-svg" viewBox="0 0 100 100" width="84" height="84" aria-hidden="true">
+          <path
+            class="shield-stroke"
+            d="M50 8 L84 22 V48 C84 71 69 87 50 94 C31 87 16 71 16 48 V22 L50 8 Z"
+            fill="none"
+            stroke="#10b981"
+            stroke-width="4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <g class="coin-group">
+            <circle cx="50" cy="50" r="18" fill="#fbbf24" stroke="#d97706" stroke-width="2.5" />
+            <text x="50" y="56" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="18" fill="#78350f">$</text>
+          </g>
+        </svg>
+      </div>
+      <p class="loader-tagline">Protecting every penny...</p>
+    </div>
+  </main>
+} @else {
+  <main class="login-page">
+    <section class="brand-panel" aria-label="MOSTEDGE">
+      <div class="brand-content">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true">M</span>
+          <span class="brand-name">MOSTEDGE</span>
         </div>
-        <div class="brand">
-            <h2>MOSTEDGE</h2>
-            <p>Protect Every Penny, Power every possibility</p>
+        <h1>Protect Every Penny,<br>Power Every Possibility.</h1>
+        <p class="brand-description">
+          Smart expense tracking, real-time insights, and complete<br class="desktop-break">
+          financial clarity in one unified workspace.
+        </p>
+        <div class="brand-footer">
+          <span>256-bit Encryption</span>
+          <span class="footer-separator" aria-hidden="true">•</span>
+          <span>Enterprise Security</span>
         </div>
-        <div class="input-container">
-            <input id="email" type="email" placeholder="Email ID" [(ngModel)]="EmailID" required>
-            <div class="password-container">
-                <input [type]="showPassword ? 'text' : 'password'" placeholder="Password" [(ngModel)]="Password"
-                (keydown)="onLoginKeydown($event)"
-                
-                    required>
+      </div>
+    </section>
 
+    <section class="auth-panel">
+      <div class="auth-content">
+        @if (currentStep === 'login') {
+          <header class="form-heading">
+            <h2>Welcome back</h2>
+            <p>Enter your credentials to access your MOSTEDGE account.</p>
+          </header>
+
+          <form class="auth-form" (ngSubmit)="onLogin()">
+            <div class="form-field">
+              <label for="email">Email address</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                placeholder="name@company.com"
+                autocomplete="username"
+                [(ngModel)]="EmailID"
+                required
+                autofocus
+              >
+            </div>
+
+            <div class="form-field">
+              <div class="label-row">
+                <label for="password">Password</label>
+                <a class="text-link" href="#" (click)="$event.preventDefault()">Forgot password?</a>
+              </div>
+              <div class="password-container">
+                <input
+                  id="password"
+                  name="password"
+                  [type]="showPassword ? 'text' : 'password'"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  [(ngModel)]="Password"
+                  required
+                >
                 <button
-                    class="password-visibility-toggle"
-                    type="button"
-                    [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
-                    [attr.aria-pressed]="showPassword"
-                    (click)="showPassword = !showPassword">
-                    <mat-icon aria-hidden="true">{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
-                </button>
+                  class="password-visibility-toggle"
+                  type="button"
+                  [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+                  [attr.aria-pressed]="showPassword"
+                  (click)="showPassword = !showPassword"
+                >{{ showPassword ? 'Hide' : 'Show' }}</button>
+              </div>
             </div>
-            @if(errorMessage){
-            <span style="color:red">
-                {{ errorMessage }}
-            </span>
+
+            @if (errorMessage) {
+              <p class="form-message error-message" role="alert">{{ errorMessage }}</p>
+            }
+            @if (successMessage) {
+              <p class="form-message success-message" role="status">{{ successMessage }}</p>
             }
 
-            @if(successMessage){
-            <span style="color:green">
-                {{ successMessage }}
-            </span>
+            <button class="submit-button" type="submit" [disabled]="isLoading">Log In</button>
+          </form>
+
+          <p class="account-prompt">
+            Don't have an account?
+            <a class="text-link signup-link" href="#" (click)="showSignup(); $event.preventDefault()">Sign up</a>
+          </p>
+        } @else {
+          <header class="form-heading">
+            <h2>Create your account</h2>
+            <p>Get started with your MOSTEDGE account.</p>
+          </header>
+
+          <form class="auth-form signup-form" (ngSubmit)="onSignUP()">
+            <div class="form-field">
+              <label for="username">Username</label>
+              <input id="username" name="username" type="text" placeholder="Your name" autocomplete="name" [(ngModel)]="userName" required>
+            </div>
+            <div class="form-field">
+              <label for="signup-email">Email address</label>
+              <input id="signup-email" name="signup-email" type="email" placeholder="name@company.com" autocomplete="email" [(ngModel)]="EmailID" required>
+            </div>
+            <div class="form-field">
+              <label for="create-password">Create password</label>
+              <input id="create-password" name="create-password" type="password" placeholder="Create a password" autocomplete="new-password" [(ngModel)]="createPassword" required>
+            </div>
+            <div class="form-field">
+              <label for="confirm-password">Confirm password</label>
+              <input id="confirm-password" name="confirm-password" type="password" placeholder="Re-enter your password" autocomplete="new-password" [(ngModel)]="reEnterPassword" required>
+            </div>
+
+            @if (errorMessage) {
+              <p class="form-message error-message" role="alert">{{ errorMessage }}</p>
             }
-            <div class="botton">
-                <button class="submit" type="submit" [disabled]="isLoading" (click)="onLogin()">LOG IN</button>
-            </div>
+            @if (successMessage) {
+              <p class="form-message success-message" role="status">{{ successMessage }}</p>
+            }
 
+            <button class="submit-button" type="submit">Sign Up</button>
+          </form>
 
-            <div class="create-account">
-                <div class="forgot-password">
-                    <a href="#">Forgot password</a>
-                </div>
-                <div class="signup">
-                    Don't Have An Account? <a href="#" (click)="showSignup(); $event.preventDefault()"> Sign
-                        Up
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-    } @else if (currentStep === 'signup') {
-    <div class="form-container">
-        <div class="form-header">
-            <h3>Sign Up</h3>
-        </div>
-
-        <div class="input-container">
-
-            <input type="text" placeholder="Username" [(ngModel)]="userName" required>
-
-            <input type="email" placeholder="Email Address" [(ngModel)]="EmailID" required>
-
-            <input type="password" placeholder="Create Password" [(ngModel)]="createPassword" required>
-
-            <input type="password" placeholder="Re-Enter password" [(ngModel)]="reEnterPassword" required (keydown)="onLoginKeydown($event)">
-
-            <p style="color:red">{{ errorMessage }}</p>
-            <p style="color:green">{{ successMessage }}</p>
-
-
-            <div class="botton">
-                <button class="submit" type="button" (click)="onSignUP()">
-                    SIGN UP
-                </button>
-            </div>
-
-            <div class="signup">
-                Already Have An Account
-                <a href="#" (click)="showLogin();  $event.preventDefault()">
-                    Log In
-                </a>
-            </div>
-
-        </div>
-    </div>
-    }
-</body>
+          <p class="account-prompt">
+            Already have an account?
+            <a class="text-link signup-link" href="#" (click)="showLogin(); $event.preventDefault()">Log in</a>
+          </p>
+        }
+      </div>
+    </section>
+  </main>
+}

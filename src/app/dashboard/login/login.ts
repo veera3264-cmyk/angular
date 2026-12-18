@@ -1,15 +1,17 @@
-import { Component, Inject } from '@angular/core';
+import { Component, inject, Inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ChangeDetectorRef } from '@angular/core';
 import { LoginService } from '../../../services/login.service';
 import { MatIconModule } from '@angular/material/icon';
 import { IdleTimeoutService } from '../../../services/idle-timeout.service';
+import { LoaderService } from '../../../services/loader.service';
+import { LoaderComponent } from '../loader/loader.component';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, MatIconModule],
+  imports: [FormsModule, MatIconModule, LoaderComponent],
   templateUrl: './login.html',
   styleUrl: './login.css'
 })
@@ -23,7 +25,7 @@ export class Login {
 
   currentStep: 'login' | 'signup' = 'login';
 
-  isLoading: boolean = false;
+  
 
   errorMessage: string = '';
   successMessage: string = '';
@@ -36,13 +38,18 @@ export class Login {
     @Inject(LoginService) private loginService: LoginService,
     private idleService: IdleTimeoutService,
     private cdr: ChangeDetectorRef,
-    private router: Router
+    private router: Router,
+    private loaderService: LoaderService
   ) { }
+
+  get isLoading(): boolean {
+    return this.loaderService.isLoading();
+  }
 
 
 
   showSignup() {
-
+    this.loaderService.show();
     this.currentStep = 'signup';
 
     this.EmailID = '';
@@ -50,22 +57,25 @@ export class Login {
 
     this.errorMessage = '';
     this.successMessage = '';
+    this.loaderService.hide();
+    
   }
 
   showLogin() {
-
+    this.loaderService.show();
     this.currentStep = 'login';
 
     this.userName = '';
     this.EmailID = '';
     this.createPassword = '';
     this.reEnterPassword = '';
-
     this.errorMessage = '';
     this.successMessage = '';
+    this.loaderService.hide();
   }
 
   onLogin(): void {
+    
 
     this.errorMessage = '';
     this.successMessage = '';
@@ -82,19 +92,7 @@ export class Login {
       email: this.EmailID.trim(),
       password: this.Password
     };
-
-    const minimumLoaderDuration = 1000;
-    const loadingStartedAt = Date.now();
-    // Avoid a flash of the loading state when the login request returns immediately.
-    const finishAfterMinimumLoading = (action: () => void): void => {
-      const remainingDuration = Math.max(
-        0,
-        minimumLoaderDuration - (Date.now() - loadingStartedAt)
-      );
-      setTimeout(action, remainingDuration);
-    };
-
-    this.isLoading = true;
+    this.loaderService.show();
     this.cdr.detectChanges();
 
     this.loginService.login(loginData)
@@ -107,27 +105,19 @@ export class Login {
             this.idleService.startWatching();
             this.successMessage = result.message;
 
-            finishAfterMinimumLoading(() => {
-
-              
-
-              this.router.navigate(['/dashboard'])
-                .then(result => {
-                })
-                .catch(err => {
-                  console.error('Navigation Error:', 'Credentials are invalid or server error occurred', err);
-                });
-
-            });
+            this.loaderService.waitForMinimumDuration()
+              .then(() => this.router.navigate(['/dashboard']))
+              .then(() => this.loaderService.hide())
+              .catch(err => {
+                this.loaderService.hide();
+                console.error('Navigation Error:', 'Credentials are invalid or server error occurred', err);
+              });
 
           } else {
-
-            finishAfterMinimumLoading(() => {
-              this.isLoading = false;
-              this.errorMessage =
-                result.message || 'Invalid Credentials';
-              this.cdr.detectChanges();
-            });
+            this.loaderService.hide();
+            this.errorMessage =
+              result.message || 'Invalid Credentials';
+            this.cdr.detectChanges();
           }
 
           this.cdr.detectChanges();
@@ -136,17 +126,15 @@ export class Login {
         error: (error: any) => {
 
           console.error(error);
-          finishAfterMinimumLoading(() => {
-            this.isLoading = false;
-            if (error.status === 401) {
-              this.errorMessage = 'Invalid email or password';
-            } else if (error.status === 0) {
-              this.errorMessage = 'Unable to connect to server';
-            } else {
-              this.errorMessage = 'Server error occurred';
-            }
-            this.cdr.detectChanges();
-          });
+          this.loaderService.hide();
+          if (error.status === 401) {
+            this.errorMessage = 'Invalid email or password';
+          } else if (error.status === 0) {
+            this.errorMessage = 'Unable to connect to server';
+          } else {
+            this.errorMessage = 'Server error occurred';
+          }
+          this.cdr.detectChanges();
         }
       });
 
@@ -164,7 +152,6 @@ export class Login {
   }
 
   onSignUP(): void {
-
     this.errorMessage = '';
     this.successMessage = '';
 
@@ -238,20 +225,21 @@ export class Login {
       password: this.createPassword
     };
 
+    this.loaderService.show();
     this.loginService.signup(signUpData)
       .subscribe({
 
         next: (result: any) => {
 
-          console.log(result);
-
           if (result.status === 'FAILED') {
 
+            this.loaderService.hide();
             this.errorMessage =
               result.message;
             return;
           }
 
+          this.loaderService.hide();
           this.successMessage =
             result.message;
 
@@ -268,6 +256,7 @@ export class Login {
         error: (error: any) => {
 
           console.error(error);
+          this.loaderService.hide();
 
           this.errorMessage =
             error.error?.message ||

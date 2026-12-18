@@ -17,6 +17,7 @@
   <app-tabsets
     [resetToken]="resetToken()"
     [selectedPurchaseCount]="selectedPurchaseCount()"
+    
     [assignableUsers]="assignableUsers()"
     [isLoadingAssignableUsers]="isLoadingAssignableUsers()"
     [isAssigningPurchases]="isAssigningPurchases()"
@@ -26,7 +27,9 @@
     (possibleDuplicatesChanged)="onPossibleDuplicatesChanged($event)"
     (assignmentUsersRequested)="onAssignmentUsersRequested()"
     (assignRequested)="onAssignPurchases($event)"
-    (unassignRequested)="onUnassignPurchases()">
+    (unassignRequested)="onUnassignPurchases()"
+    (completeRequested)="onCompletePurchase($event)"
+    >
   </app-tabsets>
 
   @if (isLoading()) {
@@ -42,6 +45,7 @@
       [selectionResetToken]="selectionResetToken()"
       [allPurchases]="purchases()"
       [purchases]="filteredPurchases()"
+      [status]="selectedStatus()"
       [assignableUsers]="assignableUsers()"
       [isAdmin]="isAdmin()"
       [isLoadingAssignableUsers]="isLoadingAssignableUsers()"
@@ -50,7 +54,9 @@
       (selectedPurchaseIdsChanged)="onSelectedPurchaseIdsChanged($event)"
       (selectedPurchaseCountChanged)="onSelectedPurchaseCountChanged($event)"
       (assignPurchaseRequested)="onAssignSinglePurchase($event)"
-      [assignedPurchaseIds]="assignedPurchaseIds()">
+      (completePurchaseRequested)="onCompletePurchase($event)"
+      [assignedPurchaseIds]="assignedPurchaseIds()"
+     >
       
       
     </app-table>

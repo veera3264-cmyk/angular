@@ -73,7 +73,8 @@
         <th mat-header-cell *matHeaderCellDef>Order</th>
         <td mat-cell *matCellDef="let element">
           @if (assignedPurchaseIds().has(element.id)) {
-          <button type="button" class="action-button order-button" [attr.aria-label]="'Order purchase ' + element.id">
+          <button type="button" class="action-button order-button" [attr.aria-label]="'Order purchase ' + element.id" 
+          (click)="onClickOnOrder(element.id)">
             Order
           </button>
           }
@@ -246,6 +247,10 @@
     </table>
   </div>
 
-  <mat-paginator [pageSizeOptions]="[5, 10, 20, 50]" showFirstLastButtons aria-label="Select page of periodic elements">
+  <mat-paginator
+    [pageSizeOptions]="[5, 10, 20, 50]"
+    showFirstLastButtons
+    aria-label="Select page of periodic elements"
+    (page)="onPaginatorPageChange()">
   </mat-paginator>
 </div>

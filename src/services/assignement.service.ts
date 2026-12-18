@@ -83,12 +83,12 @@ export class AssignmentService {
       { withCredentials: true }
     );
   }
-  completePurchase(purchaseId: number):Observable<void>{
-    return this.http.post<void>(
-      `${this.apiUrl}/completePurchase`,
+  completePurchase(purchaseId: number): Observable<unknown> {
+    return this.http.post<unknown>(
+      `${this.apiUrl}/${purchaseId}/complete`,
       {},
       { withCredentials: true }
-    )
+    );
   }
 
 }

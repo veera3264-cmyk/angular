@@ -4,12 +4,13 @@ import { RouterOutlet } from '@angular/router';
 import { Mainpage } from './mainpage/mainpage';
 import { Footer } from './mainpage/footer/footer';
 import { IdleTimeoutService } from '../../services/idle-timeout.service';
+import { LoaderComponent } from './loader/loader.component';
 
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [Navbar, RouterOutlet, Mainpage, Footer],
+  imports: [Navbar, RouterOutlet, Mainpage, Footer, LoaderComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })

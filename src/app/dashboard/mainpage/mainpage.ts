@@ -8,7 +8,7 @@ import {
   signal
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
+import { finalize, map } from 'rxjs';
 import { DateRangeFilter, EMPTY_SEARCH_CRITERIA_FILTERS, EMPTY_TABLE_FILTERS, SearchCriteriaFilters, TableFilters } from './purchase-filters.model';
 import { Purchase } from '../../models/purchase.model';
 import { PurchaseStatus } from '../../models/purchaseStatus.model';
@@ -20,6 +20,7 @@ import { SearchCriteria } from './searchcreteria/searchcreteria';
 import { Tabsets } from './tabsets/tabsets';
 import { Table } from './table/table';
 import { TimerService } from '../../../services/timer.service';
+import { LoaderService } from '../../../services/loader.service';
 
 
 
@@ -77,6 +78,7 @@ export class Mainpage implements OnInit, OnDestroy {
   private readonly assignmentService = inject(AssignmentService);
   private readonly authService = inject(AuthService);
   private readonly timerService = inject(TimerService);
+  private readonly loaderService = inject(LoaderService);
 
   readonly purchases = signal<Purchase[]>([]);
   readonly assignedPurchaseIds = signal<Set<number>>(new Set());
@@ -421,19 +423,17 @@ export class Mainpage implements OnInit, OnDestroy {
   }
 
   onCompletePurchase(purchaseId: number): void {
+    this.loaderService.show();
     this.assignmentService.completePurchase(purchaseId)
+      .pipe(finalize(() => this.loaderService.hide()))
       .subscribe({
-        next: completedPurchase => {
+        next: () => {
+          this.selectedPurchaseIds.set([]);
+          this.selectedPurchaseCount.set(0);
+          this.selectionResetToken.update(token => token + 1);
+          this.showMessage('Completed 1 purchase.');
           this.loadMyAssignments();
           this.loadPurchases(this.selectedStatus());
-
-
-          // refresh assignments
-          this.loadMyAssignments();
-
-          // refresh current tab
-          this.loadPurchases(this.selectedStatus());
-
         },
         error: error => {
           console.error('Could not complete purchase.', error);
@@ -474,6 +474,7 @@ export class Mainpage implements OnInit, OnDestroy {
 
   onStatusChanged(status: PurchaseStatus): void {
     this.selectedStatus.set(status);
+    this.loadPurchases(status);
   }
 
   onSelectedPurchaseCountChanged(count: number): void {

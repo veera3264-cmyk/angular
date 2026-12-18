@@ -19,6 +19,7 @@ import { AgingFilter, InvoiceFilter, TableFilters } from '../purchase-filters.mo
 import { AssignmentUser } from '../../../../services/assignement.service';
 import { Purchase } from '../../../models/purchase.model';
 import { PurchaseStatus } from '../../../models/purchaseStatus.model';
+import { LoaderService } from '../../../../services/loader.service';
 
 @Component({
   selector: 'app-table',
@@ -35,13 +36,15 @@ import { PurchaseStatus } from '../../../models/purchaseStatus.model';
 export class Table implements AfterViewInit {
   readonly resetToken = input(0);
   readonly selectionResetToken = input(0);
-  readonly status = input<PurchaseStatus>('all');
+  readonly status = input<PurchaseStatus>('deliveries');
   readonly purchases = input<Purchase[]>([]);
   readonly allPurchases = input<Purchase[]>([]);
   readonly filtersChanged = output<TableFilters>();
   readonly selectedPurchaseIdsChanged = output<number[]>();
   readonly selectedPurchaseCountChanged = output<number>();
   readonly assignPurchaseRequested = output<{ purchaseId: number; targetUserId: number }>();
+  readonly completePurchaseRequested = output<number>();
+
   readonly assignableUsers = input<AssignmentUser[]>([]);
   readonly isAdmin = input(false);
   readonly isLoadingAssignableUsers = input(false);
@@ -65,22 +68,28 @@ export class Table implements AfterViewInit {
   });
   readonly displayedColumns = computed(() => {
     let columns = [...this.purchaseColumns];
-    if(this.isAdmin()) {
-      columns = ['select',...this.purchaseColumns];
-      if(this.status() === 'deliveries' || this.status() === 'all' || this.status() === 'pending'  || this.status() === 'ineligible') {
-      columns.push('Action');
+    if (this.isAdmin()) {
+      columns = ['select', ...this.purchaseColumns];
+      if (this.status() === 'deliveries' || this.status() === 'all' || this.status() === 'pending' || this.status() === 'ineligible') {
+        columns.push('Action');
+      }
     }
+    if (this.status() !== 'deliveries') {
+      columns = columns.filter(col => col !== 'Order');
     }
 
     return columns;
   });
   readonly filterColumns = computed(() => {
     let columns = [...this.purchaseFilterColumns];
-    if(this.isAdmin()) {
-      columns = ['filterSelect',...this.purchaseFilterColumns]
-      if(this.status() === 'deliveries'  || this.status() === 'all' || this.status() === 'pending'  || this.status() === 'ineligible') {
-      columns.push('filterAction');
+    if (this.isAdmin()) {
+      columns = ['filterSelect', ...this.purchaseFilterColumns]
+      if (this.status() === 'deliveries' || this.status() === 'all' || this.status() === 'pending' || this.status() === 'ineligible') {
+        columns.push('filterAction');
+      }
     }
+    if (this.status() !== 'deliveries') {
+      columns = columns.filter(col => col !== 'filterOrder');
     }
     return columns;
   });
@@ -99,7 +108,7 @@ export class Table implements AfterViewInit {
   readonly selectedAging = signal<AgingFilter>(null);
 
   private readonly purchaseColumns = [
-    
+
     'Groups',
     'Location',
     'PurchaseDate',
@@ -115,7 +124,7 @@ export class Table implements AfterViewInit {
     'UpdatedOn',
     'PossibleDuplicates',
     'Aging',
- 
+
   ];
 
   private readonly purchaseFilterColumns = [
@@ -139,15 +148,17 @@ export class Table implements AfterViewInit {
   readonly dataSource = new MatTableDataSource<Purchase>([]);
 
   @ViewChild(MatPaginator)
+
   private paginator?: MatPaginator;
 
   private lastResetToken = 0;
 
-  constructor() {
-   
+  constructor(private loaderService: LoaderService) {
+
     effect(() => {
       this.dataSource.data = this.purchases();
       this.paginator?.firstPage();
+      
     });
 
 
@@ -183,9 +194,18 @@ export class Table implements AfterViewInit {
   }
 
   ngAfterViewInit(): void {
+    
     if (this.paginator) {
+  
       this.dataSource.paginator = this.paginator;
+       
     }
+   
+  }
+  
+  onPaginatorPageChange(): void {
+    this.loaderService.show();
+    void this.loaderService.hide();
   }
 
   onGroupChange(value: string): void {
@@ -276,6 +296,9 @@ export class Table implements AfterViewInit {
     this.selectedPurchaseIds.set(selectedIds);
     this.selectedPurchaseIdsChanged.emit([...selectedIds]);
     this.selectedPurchaseCountChanged.emit(selectedIds.size);
+  }
+  onClickOnOrder(purchaseId: number): void {
+    this.completePurchaseRequested.emit(purchaseId);
   }
 
   private emitFilters(): void {

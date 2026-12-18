@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { IdleTimeoutService } from '../../../services/idle-timeout.service';
 import { switchMap } from 'rxjs';
 import { AssignmentService } from '../../../services/assignement.service';
+import { LoaderService } from '../../../services/loader.service';
 
 
 
@@ -26,7 +27,8 @@ export class Navbar {
   constructor(private authService: AuthService,
     private idleService: IdleTimeoutService,
     private router: Router,
-    private assignmentService: AssignmentService
+    private assignmentService: AssignmentService,
+    private loaderService: LoaderService
   ) { }
 
   ngOnInit(): void {
@@ -49,7 +51,12 @@ export class Navbar {
       });
   }
   onLogout(): void {
-    this.idleService.stopWatching();
+    this.loaderService.show();
+     this.idleService.stopWatching();
+    this.loaderService.hide();
+   
+    
+
 
     // this.authService.logout().subscribe({
     //   next: () => {

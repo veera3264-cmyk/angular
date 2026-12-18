@@ -7,6 +7,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { provideNativeDateAdapter } from '@angular/material/core';
 
 import { LocationService } from '../../../../services/location.service';
+import {LoaderService} from '../../../../services/loader.service';
 import {
   DateRangeFilter,
   SearchCriteriaFilters
@@ -52,6 +53,7 @@ export class SearchCriteria implements OnInit {
   readonly purchaseEndDate = signal<Date | null>(null);
   readonly invoiceStartDate = signal<Date | null>(null);
   readonly invoiceEndDate = signal<Date | null>(null);
+  constructor(private loaderService: LoaderService) {}
 
   ngOnInit(): void {
     this.locationService.getLocation().subscribe({
@@ -78,6 +80,7 @@ export class SearchCriteria implements OnInit {
   }
 
   onClear(): void {
+    this.loaderService.show();
     this.selectedLocation.set(null);
     this.locationSearch.set('');
     this.purchaseStartDate.set(null);
@@ -85,6 +88,7 @@ export class SearchCriteria implements OnInit {
     this.invoiceStartDate.set(null);
     this.invoiceEndDate.set(null);
     this.clearAllRequested.emit();
+    this.loaderService.hide();
   }
 
   clearLocation(event: MouseEvent): void {

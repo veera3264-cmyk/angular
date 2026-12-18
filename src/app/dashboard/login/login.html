@@ -1,44 +1,7 @@
 <body>
-    @if (isLoading) {
-    <div class="penny-loader-wrapper" role="status" aria-label="Loading">
-  <div class="loader-stage">
-    <!-- Pulsing Security Aura -->
-    <div class="security-pulse"></div>
-
-    <!-- Animated Shield & Coin SVG -->
-    <svg class="shield-coin-svg" viewBox="0 0 100 100" width="84" height="84">
-      <!-- Outer Shield Path -->
-      <path
-        class="shield-stroke"
-        d="M50 8 L84 22 V48 C84 71 69 87 50 94 C31 87 16 71 16 48 V22 L50 8 Z"
-        fill="none"
-        stroke="#10b981"
-        stroke-width="4"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-
-      <!-- Inner Spinning Penny -->
-      <g class="coin-group">
-        <circle cx="50" cy="50" r="18" fill="#fbbf24" stroke="#d97706" stroke-width="2.5" />
-        <text
-          x="50"
-          y="56"
-          text-anchor="middle"
-          font-family="system-ui, sans-serif"
-          font-weight="700"
-          font-size="18"
-          fill="#78350f"
-        >
-          $
-        </text>
-      </g>
-    </svg>
-  </div>
-
-  <p class="loader-tagline">Protecting every penny...</p>
-</div>
-    } @else if (currentStep === 'login') {
+    <app-loader />
+   
+     @if (currentStep === 'login') {
     <div class="login">
         <div class="logoimage">
             <img src="assets/logo.jfif" alt="">

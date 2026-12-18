@@ -17,6 +17,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { PurchaseStatus } from '../../../models/purchaseStatus.model';
 import { Purchase } from '../../../models/purchase.model';
 import { AssignmentService, AssignmentUser } from '../../../../services/assignement.service';
+import { LoaderService } from '../../../../services/loader.service';
 
 interface Complexity {
   value: string;
@@ -60,6 +61,7 @@ export class Tabsets {
   readonly assignmentUsersRequested = output<void>();
   readonly assignRequested = output<number>();
   readonly unassignRequested = output<void>();
+  readonly completeRequested = output<number>();
 
   readonly showPossibleDuplicates = signal(false);
   readonly actionModal = signal<'assign' | 'rescan' | null>(null);
@@ -105,7 +107,8 @@ export class Tabsets {
   
 
   constructor(
-    private assignmentService: AssignmentService
+    private assignmentService: AssignmentService,
+    private loaderService: LoaderService
   ) {
 
     
@@ -132,6 +135,7 @@ export class Tabsets {
   }
 
   onTabChanged(index: number): void {
+    this.loaderService.show();
     const selectedTab = this.purchaseTabs[index];
     if (!selectedTab) {
       return;
@@ -142,6 +146,7 @@ export class Tabsets {
     this.title = selectedTab.label;
 
     this.statusChanged.emit(selectedTab.value);
+    this.loaderService.hide();
   }
 
   onPossibleDuplicatesChange(value: boolean): void {
